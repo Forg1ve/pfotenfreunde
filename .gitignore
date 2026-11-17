@@ -1,0 +1,16 @@
+# Build
+build/
+.gradle/
+*.class
+
+# Lokaler Testserver (Paper-Jar, Welt, EULA)
+testserver/
+
+# Erzeugte Pakete
+Pfotenfreunde-macOS.zip
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store

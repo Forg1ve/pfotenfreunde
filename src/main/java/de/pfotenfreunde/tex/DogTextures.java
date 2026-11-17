@@ -1,0 +1,645 @@
+package de.pfotenfreunde.tex;
+
+import de.pfotenfreunde.breed.Breed;
+import de.pfotenfreunde.breed.Pattern;
+
+import java.awt.image.BufferedImage;
+
+/**
+ * Malt Wolf-Texturen (erwachsen 64x32, Welpe 32x32) für jede Rasse.
+ * Die UV-Aufteilung entspricht den Modellen AdultWolfModel / BabyWolfModel aus Minecraft 26.3.
+ * Es wird keine Mojang-Grafik verwendet: alles wird aus den Rassenfarben berechnet.
+ */
+public final class DogTextures {
+
+    public enum Mood { TAME, WILD, ANGRY }
+
+    enum Region { CROWN, FACE, CHEEK, HEAD_BACK, CHIN, MUZZLE_TOP, NOSE_FRONT, MUZZLE_SIDE, JAW, EAR, SPINE, SIDE, BELLY, CHEST, REAR, LEG, PAW, TAIL }
+
+    enum Kind { HEAD, SNOUT, EAR, BODY_ROT, BODY, LEG, TAIL }
+
+    enum Face { TOP, BOTTOM, RIGHT, FRONT, LEFT, BACK }
+
+    /** Ein Punkt auf der Oberfläche des Modells. */
+    static final class Pt {
+        Region region;
+        Face face;
+        double fx, fy;      // 0..1 auf der Fläche
+        int px, py, fw, fh; // Pixel auf der Fläche
+        double up = 0.5;    // 0 = Bauch/unten, 1 = Rücken/oben
+        double len = 0.5;   // 0 = vorne (Hals), 1 = hinten
+        double front;       // Kopfseiten: 1 = Richtung Gesicht
+        boolean frontLeg;
+        boolean baby;
+        int tx, ty;         // Texturkoordinate
+        boolean mane;
+    }
+
+    record Box(Kind kind, int u, int v, int w, int h, int d, double lenFrom, double lenTo, boolean frontLeg, boolean mane) {
+        static Box of(Kind kind, int u, int v, int w, int h, int d) {
+            return new Box(kind, u, v, w, h, d, 0, 1, false, false);
+        }
+    }
+
+    private static final Box[] ADULT = {
+            Box.of(Kind.HEAD, 0, 0, 6, 6, 4),
+            Box.of(Kind.SNOUT, 0, 10, 3, 3, 4),
+            Box.of(Kind.EAR, 16, 14, 2, 2, 1),
+            new Box(Kind.BODY_ROT, 18, 14, 6, 9, 6, 0.30, 1.0, false, false),
+            new Box(Kind.BODY_ROT, 21, 0, 8, 6, 7, 0.0, 0.40, false, true),
+            new Box(Kind.LEG, 0, 18, 2, 8, 2, 0, 1, true, false),
+            Box.of(Kind.TAIL, 9, 18, 2, 8, 2),
+    };
+
+    private static final Box[] BABY = {
+            Box.of(Kind.BODY, 0, 0, 6, 4, 8),
+            Box.of(Kind.HEAD, 0, 12, 6, 5, 5),
+            Box.of(Kind.SNOUT, 17, 12, 3, 2, 2),
+            Box.of(Kind.EAR, 0, 5, 2, 2, 1),
+            Box.of(Kind.EAR, 20, 5, 2, 2, 1),
+            new Box(Kind.LEG, 0, 0, 2, 3, 2, 0, 1, true, false),
+            new Box(Kind.LEG, 20, 0, 2, 3, 2, 0, 1, true, false),
+            Box.of(Kind.LEG, 0, 22, 2, 3, 2),
+            Box.of(Kind.LEG, 8, 22, 2, 3, 2),
+            Box.of(Kind.TAIL, 22, 16, 2, 6, 2),
+    };
+
+    private DogTextures() {
+    }
+
+    public static BufferedImage adult(Breed breed, Mood mood) {
+        return paint(breed, mood, ADULT, 64, 32, false);
+    }
+
+    public static BufferedImage baby(Breed breed, Mood mood) {
+        return paint(breed, mood, BABY, 32, 32, true);
+    }
+
+    private static BufferedImage paint(Breed breed, Mood mood, Box[] boxes, int width, int height, boolean baby) {
+        BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        int seed = breed.id().hashCode();
+        for (Box box : boxes) {
+            for (Face face : Face.values()) {
+                int[] r = rect(box, face);
+                int fw = r[2], fh = r[3];
+                for (int py = 0; py < fh; py++) {
+                    for (int px = 0; px < fw; px++) {
+                        Pt p = new Pt();
+                        p.face = face;
+                        p.px = px;
+                        p.py = py;
+                        p.fw = fw;
+                        p.fh = fh;
+                        p.fx = fw <= 1 ? 0.5 : px / (double) (fw - 1);
+                        p.fy = fh <= 1 ? 0.5 : py / (double) (fh - 1);
+                        p.tx = r[0] + px;
+                        p.ty = r[1] + py;
+                        p.baby = baby;
+                        p.frontLeg = box.frontLeg();
+                        p.mane = box.mane();
+                        classify(box, p);
+                        int rgb = color(breed, p, seed);
+                        rgb = details(breed, mood, p, rgb);
+                        if (p.tx < width && p.ty < height) img.setRGB(p.tx, p.ty, 0xFF000000 | rgb);
+                    }
+                }
+            }
+        }
+        return img;
+    }
+
+    /** x, y, Breite, Höhe einer Fläche im Textur-Netz. */
+    static int[] rect(Box b, Face f) {
+        int u = b.u(), v = b.v(), w = b.w(), h = b.h(), d = b.d();
+        return switch (f) {
+            case TOP -> new int[]{u + d, v, w, d};
+            case BOTTOM -> new int[]{u + d + w, v, w, d};
+            case RIGHT -> new int[]{u, v + d, d, h};
+            case FRONT -> new int[]{u + d, v + d, w, h};
+            case LEFT -> new int[]{u + d + w, v + d, d, h};
+            case BACK -> new int[]{u + 2 * d + w, v + d, w, h};
+        };
+    }
+
+    private static double lenMap(Box b, double t) {
+        return b.lenFrom() + (b.lenTo() - b.lenFrom()) * t;
+    }
+
+    private static void classify(Box b, Pt p) {
+        switch (b.kind()) {
+            case HEAD -> {
+                switch (p.face) {
+                    case FRONT -> p.region = Region.FACE;
+                    case TOP -> { p.region = Region.CROWN; p.up = 1; }
+                    case BOTTOM -> { p.region = Region.CHIN; p.up = 0; }
+                    case BACK -> p.region = Region.HEAD_BACK;
+                    case RIGHT -> { p.region = Region.CHEEK; p.front = p.fx; p.up = 1 - p.fy; }
+                    case LEFT -> { p.region = Region.CHEEK; p.front = 1 - p.fx; p.up = 1 - p.fy; }
+                }
+                p.len = 0;
+            }
+            case SNOUT -> {
+                switch (p.face) {
+                    case FRONT -> p.region = Region.NOSE_FRONT;
+                    case TOP -> { p.region = Region.MUZZLE_TOP; p.up = 1; }
+                    case BOTTOM -> { p.region = Region.JAW; p.up = 0; }
+                    default -> { p.region = Region.MUZZLE_SIDE; p.up = 1 - p.fy; }
+                }
+                p.len = 0;
+            }
+            case EAR -> p.region = Region.EAR;
+            case BODY_ROT -> {
+                switch (p.face) {
+                    case BACK -> { p.region = Region.SPINE; p.up = 1; p.len = lenMap(b, p.fy); }
+                    case FRONT -> { p.region = Region.BELLY; p.up = 0; p.len = lenMap(b, p.fy); }
+                    case RIGHT -> { p.region = Region.SIDE; p.up = 1 - p.fx; p.len = lenMap(b, p.fy); }
+                    case LEFT -> { p.region = Region.SIDE; p.up = p.fx; p.len = lenMap(b, p.fy); }
+                    case TOP -> { p.region = Region.CHEST; p.up = 1 - p.fy; p.len = b.lenFrom(); }
+                    case BOTTOM -> { p.region = Region.REAR; p.up = 1 - p.fy; p.len = b.lenTo(); }
+                }
+                if (p.mane && p.region == Region.SPINE) p.region = Region.SPINE;
+            }
+            case BODY -> {
+                switch (p.face) {
+                    case TOP -> { p.region = Region.SPINE; p.up = 1; p.len = 1 - p.fy; }
+                    case BOTTOM -> { p.region = Region.BELLY; p.up = 0; p.len = 1 - p.fy; }
+                    case FRONT -> { p.region = Region.CHEST; p.up = 1 - p.fy; p.len = 0; }
+                    case BACK -> { p.region = Region.REAR; p.up = 1 - p.fy; p.len = 1; }
+                    case RIGHT -> { p.region = Region.SIDE; p.up = 1 - p.fy; p.len = 1 - p.fx; }
+                    case LEFT -> { p.region = Region.SIDE; p.up = 1 - p.fy; p.len = p.fx; }
+                }
+            }
+            case LEG -> {
+                if (p.face == Face.BOTTOM) p.region = Region.PAW;
+                else if (p.face == Face.TOP) { p.region = Region.LEG; p.fy = 0; }
+                else p.region = p.fy > 0.8 ? Region.PAW : Region.LEG;
+                p.up = 0;
+            }
+            case TAIL -> {
+                p.region = Region.TAIL;
+                if (p.face == Face.TOP) p.fy = 0;
+                if (p.face == Face.BOTTOM) p.fy = 1;
+                p.len = 1;
+                p.up = 1;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ Muster
+
+    private static int color(Breed b, Pt p, int seed) {
+        int base = b.base(), light = b.second(), dark = b.third();
+        int c = switch (b.pattern()) {
+            case SOLID -> solid(b, p);
+            case BICOLOR -> bicolor(b, p);
+            case SADDLE -> saddle(b, p);
+            case TRICOLOR -> tricolor(b, p);
+            case MASK -> mask(b, p);
+            case POINTS -> points(b, p);
+            case SPOTS -> spots(b, p, seed);
+            case PATCHES -> patches(b, p, seed);
+            case DARK_MASK -> darkMask(b, p);
+            case BRINDLE -> brindle(b, p, seed);
+            case URAJIRO -> urajiro(b, p);
+        };
+        // Ohren
+        if (p.region == Region.EAR) {
+            if (b.earsDark()) c = dark;
+            else if (b.pattern() != Pattern.SPOTS && b.pattern() != Pattern.MASK && b.pattern() != Pattern.TRICOLOR) c = shade(c, 0.9);
+            if (p.face == Face.FRONT) c = mix(c, 0xC98C80, 0.22); // Innenohr
+        }
+        // Pfotenballen
+        if (p.region == Region.PAW && p.face == Face.BOTTOM) c = mix(c, 0x2E2220, 0.75);
+        // Fellstruktur
+        double n = hash(p.tx, p.ty, seed) - 0.5;
+        double streak = hash(p.tx, p.ty / 2, seed * 31) - 0.5;
+        double amount = 0.05 + b.fluff() * 0.13;
+        double f = 1 + n * amount * 1.4 + streak * amount * 0.8;
+        // Schattierung: unten dunkler
+        if (p.region == Region.SIDE || p.region == Region.LEG || p.region == Region.CHEEK || p.region == Region.MUZZLE_SIDE) {
+            f *= 0.9 + 0.1 * p.up;
+        }
+        if (p.region == Region.LEG) f *= 1 - 0.06 * p.fy;
+        if (p.region == Region.BELLY || p.region == Region.CHIN || p.region == Region.JAW) f *= 0.94;
+        return shade(c, f);
+    }
+
+    private static boolean isHead(Region r) {
+        return r == Region.FACE || r == Region.CROWN || r == Region.CHEEK || r == Region.HEAD_BACK || r == Region.CHIN;
+    }
+
+    private static boolean isMuzzle(Region r) {
+        return r == Region.MUZZLE_TOP || r == Region.NOSE_FRONT || r == Region.MUZZLE_SIDE || r == Region.JAW;
+    }
+
+    private static boolean underside(Pt p) {
+        return p.region == Region.BELLY || p.region == Region.CHIN || p.region == Region.JAW
+                || (p.region == Region.SIDE && p.up < 0.25) || (p.region == Region.CHEST && p.up < 0.55);
+    }
+
+    private static int solid(Breed b, Pt p) {
+        if (underside(p)) return mix(b.base(), b.second(), 0.65);
+        if (p.region == Region.SIDE && p.up < 0.45) return mix(b.base(), b.second(), 0.3);
+        if (p.region == Region.SPINE) return mix(b.base(), b.third(), 0.25);
+        if (p.region == Region.NOSE_FRONT || p.region == Region.MUZZLE_SIDE && p.up < 0.5) return mix(b.base(), b.second(), 0.4);
+        return b.base();
+    }
+
+    /** Weiße Blesse in der Gesichtsmitte. */
+    private static boolean blaze(Pt p) {
+        if (p.region == Region.FACE) return p.fx > 0.3 && p.fx < 0.7 && (p.fy < 0.35 || p.fy > 0.55);
+        if (p.region == Region.CROWN) return p.fx > 0.3 && p.fx < 0.7 && p.fy > 0.4;
+        return false;
+    }
+
+    private static int bicolor(Breed b, Pt p) {
+        int base = b.base(), white = b.second();
+        if (underside(p) || p.region == Region.PAW || blaze(p)) return white;
+        if (isMuzzle(p.region)) return (p.region == Region.MUZZLE_SIDE && p.up > 0.6) ? base : white;
+        if (p.region == Region.CHEST) return white;
+        if (p.region == Region.LEG && p.fy > (p.frontLeg ? 0.35 : 0.6)) return white;
+        if (p.region == Region.TAIL && p.fy > 0.72) return white;
+        if (p.region == Region.FACE && p.fy > 0.7) return white;
+        // Kragen (Border Collie) bzw. weiße Brust (Corgi)
+        if (p.mane && (p.region == Region.SIDE && p.up < 0.55 || p.region == Region.BELLY)) return white;
+        if (p.baby && p.region == Region.SIDE && p.len < 0.25 && p.up < 0.7) return white;
+        return base;
+    }
+
+    private static int saddle(Breed b, Pt p) {
+        int tan = b.base(), black = b.third();
+        if (p.region == Region.SPINE && p.len > 0.15) return black;
+        if (p.region == Region.SIDE && p.len > 0.2 && p.up > 0.45) return mix(black, tan, p.up < 0.55 ? 0.35 : 0.0);
+        if (p.mane && p.region == Region.SIDE && p.up > 0.75) return black;
+        if (p.region == Region.TAIL) return p.fy > 0.6 ? black : mix(tan, black, 0.6);
+        if (isMuzzle(p.region)) return p.region == Region.JAW ? mix(tan, black, 0.4) : mix(tan, black, 0.8);
+        if (p.region == Region.FACE) return p.fy > 0.55 ? mix(tan, black, 0.7) : p.fx > 0.3 && p.fx < 0.7 && p.fy < 0.45 ? mix(tan, black, 0.55) : tan;
+        if (p.region == Region.CROWN) return mix(tan, black, 0.45);
+        if (p.region == Region.CHEEK) return p.front > 0.6 && p.up < 0.5 ? mix(tan, black, 0.5) : tan;
+        if (underside(p)) return mix(tan, b.second(), 0.6);
+        if (p.region == Region.LEG || p.region == Region.PAW) return mix(tan, b.second(), 0.25);
+        return tan;
+    }
+
+    private static int tricolor(Breed b, Pt p) {
+        int tan = b.base(), white = b.second(), black = b.third();
+        boolean berner = b.id().equals("berner");
+        if (p.region == Region.SPINE && p.len > (berner ? -1 : 0.2)) return black;
+        if (p.region == Region.SIDE && p.up > (berner ? 0.35 : 0.42) && p.len > (berner ? -1 : 0.2)) return black;
+        if (p.region == Region.TAIL) return p.fy > 0.75 ? white : black;
+        if (underside(p) || p.region == Region.PAW || blaze(p)) return white;
+        if (isMuzzle(p.region)) return white;
+        if (p.region == Region.CHEST) return white;
+        if (berner) {
+            if (p.region == Region.FACE) {
+                if (p.py == 1 && (p.px == 1 || p.px == p.fw - 2)) return tan; // Augenbrauen
+                return p.fy > 0.6 ? tan : black;
+            }
+            if (p.region == Region.CHEEK) return p.up < 0.45 ? tan : black;
+            if (p.region == Region.CROWN || p.region == Region.HEAD_BACK || p.region == Region.EAR) return black;
+            if (p.region == Region.LEG) return p.fy > 0.55 ? (p.fy > 0.75 ? white : tan) : black;
+            if (p.region == Region.SIDE) return tan;
+            return black;
+        }
+        if (p.region == Region.LEG && p.fy > 0.5) return white;
+        return tan;
+    }
+
+    private static int mask(Breed b, Pt p) {
+        int grey = b.base(), white = b.second(), dark = b.third();
+        switch (p.region) {
+            case FACE -> {
+                if (p.fy < 0.4 && p.fx > 0.34 && p.fx < 0.66) return dark;      // Mittelstreifen
+                if (p.py == 1 && (p.px == 0 || p.px == p.fw - 1)) return white; // "Augenbrauen"
+                if (p.fy < 0.3) return grey;
+                return white;
+            }
+            case CROWN, HEAD_BACK, EAR -> { return dark; }
+            case CHEEK -> { return p.up < 0.55 || p.front > 0.7 ? white : grey; }
+            case SPINE -> { return dark; }
+            case SIDE -> { return p.up > 0.62 ? dark : p.up > 0.32 ? grey : white; }
+            case TAIL -> { return p.fy > 0.78 ? white : (p.face == Face.FRONT ? white : dark); }
+            case LEG, PAW -> { return p.fy < 0.25 && !p.frontLeg ? grey : white; }
+            default -> { return white; }
+        }
+    }
+
+    private static int points(Breed b, Pt p) {
+        int black = b.base(), tan = b.second();
+        switch (p.region) {
+            case FACE -> {
+                if (p.py == 1 && (p.px == 0 || p.px == p.fw - 1)) return tan;  // Punkte über den Augen
+                if (p.fy > 0.7 && (p.fx < 0.25 || p.fx > 0.75)) return tan;
+                return black;
+            }
+            case CHEEK -> { return p.up < 0.4 && p.front > 0.4 ? tan : black; }
+            case MUZZLE_SIDE, JAW, CHIN -> { return tan; }
+            case NOSE_FRONT -> { return p.py == 0 ? black : tan; }
+            case MUZZLE_TOP -> { return p.fy > 0.6 ? tan : black; }
+            case CHEST -> { return (p.fx < 0.45 || p.fx > 0.55) && p.up < 0.6 ? tan : black; }
+            case LEG -> { return p.fy > (p.frontLeg ? 0.45 : 0.55) ? tan : black; }
+            case PAW -> { return tan; }
+            case TAIL -> { return p.face == Face.FRONT && p.fy < 0.4 ? tan : black; }
+            case BELLY -> { return p.len > 0.85 ? tan : black; }
+            default -> { return black; }
+        }
+    }
+
+    private static int spots(Breed b, Pt p, int seed) {
+        int white = b.base(), dark = b.third();
+        if (p.region == Region.NOSE_FRONT || p.region == Region.JAW) return white;
+        double v = spotField(p.tx, p.ty, seed, 0.16, 1.05);
+        return v > 0 ? dark : white;
+    }
+
+    private static int patches(Breed b, Pt p, int seed) {
+        int white = b.base(), spot = b.third();
+        String id = b.id();
+        double n = valueNoise(p.tx / 3.2, p.ty / 3.2, seed);
+        switch (id) {
+            case "bernhardiner" -> {
+                if (p.region == Region.FACE) {
+                    if (blaze(p) || p.fy > 0.6) return white;
+                    return mix(spot, 0x3A1E10, 0.35); // dunkle Maske
+                }
+                if (p.region == Region.CHEEK) return p.up > 0.45 ? spot : white;
+                if (p.region == Region.CROWN) return blaze(p) ? white : spot;
+                if (p.region == Region.HEAD_BACK || p.region == Region.EAR) return spot;
+                if (p.region == Region.SPINE || p.region == Region.SIDE && p.up > 0.45 && p.len > 0.25) return n > 0.18 ? spot : mix(spot, white, 0.5);
+                if (p.region == Region.TAIL) return p.fy > 0.7 ? white : spot;
+                return white;
+            }
+            case "jackrussell" -> {
+                if (p.region == Region.FACE) return blaze(p) || p.fy > 0.65 ? white : spot;
+                if (p.region == Region.CROWN) return blaze(p) ? white : spot;
+                if (p.region == Region.CHEEK) return p.up > 0.4 ? spot : white;
+                if (p.region == Region.HEAD_BACK || p.region == Region.EAR) return spot;
+                if ((p.region == Region.SIDE || p.region == Region.SPINE) && p.len > 0.65 && p.up > 0.4 && n > 0.35)
+                    return mix(spot, 0x2A201A, n > 0.55 ? 0.6 : 0.0);
+                if (p.region == Region.TAIL && p.fy < 0.5) return spot;
+                return white;
+            }
+            case "dogge" -> {
+                double v = spotField(p.tx, p.ty, seed, 0.11, 1.75);
+                if (p.region == Region.NOSE_FRONT && p.py > 0) return white;
+                if (p.region == Region.EAR) return spot;
+                return v > 0 ? spot : white;
+            }
+            default -> { // Mischling: braun mit weißen und dunklen Flecken
+                int brown = b.base(), light = b.second();
+                if (underside(p) || p.region == Region.PAW || blaze(p) || p.region == Region.NOSE_FRONT && p.py > 0) return light;
+                if (p.region == Region.LEG && p.fy > 0.6) return light;
+                if (n > 0.42) return spot;
+                if (n < -0.4) return light;
+                return brown;
+            }
+        }
+    }
+
+    private static int darkMask(Breed b, Pt p) {
+        int fawn = b.base(), light = b.second(), black = b.third();
+        boolean boxer = b.id().equals("boxer");
+        switch (p.region) {
+            case FACE -> {
+                if (boxer && blaze(p) && p.fy < 0.35) return light;
+                if (p.fy > 0.5) return black;
+                if (p.py == 2 || p.py == 1 && (p.px <= 1 || p.px >= p.fw - 2)) return mix(black, fawn, 0.2);
+                return p.fy < 0.25 ? fawn : mix(fawn, black, 0.35); // Stirnfalten
+            }
+            case MUZZLE_TOP, NOSE_FRONT, MUZZLE_SIDE, JAW -> { return black; }
+            case CHEEK -> { return p.front > 0.55 ? mix(black, fawn, 0.25) : fawn; }
+            case EAR -> { return black; }
+            case CHEST -> { return boxer && p.up < 0.75 ? light : mix(fawn, light, 0.4); }
+            case BELLY -> { return boxer ? light : mix(fawn, light, 0.5); }
+            case PAW -> { return boxer ? light : fawn; }
+            case SPINE -> { return b.id().equals("mops") ? mix(fawn, black, 0.3) : fawn; }
+            case TAIL -> { return fawn; }
+            default -> { return fawn; }
+        }
+    }
+
+    private static int brindle(Breed b, Pt p, int seed) {
+        int base = b.base(), light = b.second(), dark = b.third();
+        boolean frenchie = b.id().equals("bulldogge");
+        if (frenchie && (p.region == Region.CHEST && p.up < 0.7 || p.region == Region.BELLY && p.len < 0.5)) return light;
+        if (isMuzzle(p.region)) return frenchie ? dark : mix(base, dark, 0.45);
+        if (p.region == Region.EAR) return frenchie ? mix(base, 0xB07A70, 0.25) : mix(base, dark, 0.3);
+        if (!frenchie && underside(p)) return light;
+        if (p.region == Region.FACE && p.fy < 0.35 && p.fx > 0.3 && p.fx < 0.7 && !frenchie) return mix(base, light, 0.3);
+        // Streifen quer zur Körperachse, leicht gewellt
+        double coord = switch (p.region) {
+            case SIDE, SPINE, BELLY -> p.len * 9.0 + p.up * 0.8;
+            case LEG, TAIL -> p.fy * 4.0;
+            default -> (p.tx + p.ty) * 0.5;
+        };
+        coord += valueNoise(p.tx / 2.5, p.ty / 2.5, seed) * 0.35;
+        double frac = coord - Math.floor(coord);
+        return frac < 0.38 ? mix(base, dark, frenchie ? 0.75 : 0.6) : base;
+    }
+
+    private static int urajiro(Breed b, Pt p) {
+        int red = b.base(), cream = b.second();
+        switch (p.region) {
+            case FACE -> {
+                if (p.py == 1 && (p.px == 0 || p.px == p.fw - 1)) return cream;
+                return p.fy > 0.55 ? cream : red;
+            }
+            case CHEEK -> { return p.up < 0.5 && p.front > 0.3 ? cream : red; }
+            case MUZZLE_TOP -> { return p.fy > 0.4 ? cream : mix(red, cream, 0.4); }
+            case NOSE_FRONT, MUZZLE_SIDE, JAW, CHIN, BELLY -> { return cream; }
+            case CHEST -> { return p.up < 0.8 ? cream : red; }
+            case SIDE -> { return p.up < 0.28 ? cream : red; }
+            case LEG -> { return p.fy > 0.55 ? cream : red; }
+            case PAW -> { return cream; }
+            case TAIL -> { return p.face == Face.FRONT || p.fy > 0.8 ? cream : red; }
+            default -> { return red; }
+        }
+    }
+
+    // ------------------------------------------------------------------ Details (Augen, Nase)
+
+    private static int details(Breed b, Mood mood, Pt p, int c) {
+        if (p.region == Region.FACE) {
+            int eyeRow = p.baby ? 1 : 2;
+            boolean darkEye = luminance(b.eye()) < 70;
+            if (p.baby) {
+                // große Welpenaugen: 1 breit, 2 hoch
+                int left = 1, right = p.fw - 2;
+                if ((p.px == left || p.px == right) && (p.py == eyeRow || p.py == eyeRow + 1)) {
+                    if (mood == Mood.ANGRY) return p.py == eyeRow ? 0xB52424 : 0x3A0A0A;
+                    if (p.py == eyeRow) return darkEye ? 0xF2F2F2 : b.eye();
+                    return darkEye ? b.eye() : 0x101010;
+                }
+            } else if (p.py == eyeRow && (p.px <= 1 || p.px >= p.fw - 2)) {
+                boolean outer = p.px == 0 || p.px == p.fw - 1;
+                if (mood == Mood.ANGRY) return outer ? 0xE8E8E8 : 0xB01C1C;
+                if (darkEye) return outer ? 0xEDEDED : b.eye();
+                return outer ? b.eye() : 0x121212;
+            }
+            if (mood == Mood.ANGRY && p.py == eyeRow - 1 && (p.px == 1 || p.px == p.fw - 2)) {
+                return shade(c, 0.55); // böse Augenbrauen
+            }
+        }
+        if (p.region == Region.NOSE_FRONT) {
+            if (p.py == 0) return p.px == p.fw / 2 ? 0x2A2222 : 0x141010;
+            if (!p.baby && p.py == p.fh - 1 && p.px == p.fw / 2) return shade(c, 0.6);
+        }
+        if (p.region == Region.MUZZLE_TOP && p.py == p.fh - 1 && p.px == p.fw / 2) {
+            return mix(c, 0x141010, 0.5); // Nasenrücken
+        }
+        return c;
+    }
+
+    // ------------------------------------------------------------------ Icons (16x16 Kopfportrait)
+
+    private static final String[] ICON = {
+            "................",
+            "................",
+            ".KK..........KK.",
+            ".KKK........KKK.",
+            ".KKKFFFFFFFFKKK.",
+            "..KFFFFFFFFFFK..",
+            "..FFFFFFFFFFFF..",
+            "..FFEEFFFFEEFF..",
+            "..FFEEFFFFEEFF..",
+            "..CCCCMMMMCCCC..",
+            "..CCCMMMMMMCCC..",
+            "...CCMMNNMMCC...",
+            "...CCMMNNMMCC...",
+            "....CMMMMMMC....",
+            ".....JJJJJJ.....",
+            "................",
+    };
+
+    public static BufferedImage icon(Breed b) {
+        BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        int seed = b.id().hashCode();
+        int[][] rgb = new int[16][16];
+        boolean[][] solid = new boolean[16][16];
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                char ch = ICON[y].charAt(x);
+                if (ch == '.') continue;
+                solid[y][x] = true;
+                Pt p = new Pt();
+                p.tx = x;
+                p.ty = y;
+                p.fw = 6;
+                p.fh = 6;
+                p.face = Face.FRONT;
+                switch (ch) {
+                    case 'K' -> p.region = Region.EAR;
+                    case 'F', 'E' -> {
+                        p.region = Region.FACE;
+                        p.fx = (x - 2) / 11.0;
+                        p.fy = (y - 4) / 5.0 * 0.5;
+                        p.px = (int) Math.round(p.fx * 5);
+                        p.py = y <= 5 ? 0 : y <= 6 ? 1 : 2;
+                    }
+                    case 'C' -> {
+                        p.region = Region.FACE;
+                        p.fx = (x - 2) / 11.0;
+                        p.fy = 0.6 + (y - 9) / 5.0 * 0.4;
+                        p.px = (int) Math.round(p.fx * 5);
+                        p.py = 4;
+                    }
+                    case 'M', 'N' -> {
+                        p.region = Region.MUZZLE_TOP;
+                        p.fx = 0.5;
+                        p.fy = 0.7;
+                        p.px = 0;
+                        p.py = 0;
+                        p.fw = 3;
+                        p.fh = 4;
+                    }
+                    case 'J' -> { p.region = Region.JAW; p.up = 0; }
+                    default -> p.region = Region.FACE;
+                }
+                int c = color(b, p, seed);
+                if (ch == 'E') {
+                    boolean highlight = (x == 4 || x == 10) && y == 7;
+                    boolean darkEye = luminance(b.eye()) < 70;
+                    c = highlight ? 0xF4F4F4 : (darkEye ? 0x16100C : b.eye());
+                    if (!highlight && !darkEye && y == 8) c = shade(b.eye(), 0.6);
+                }
+                if (ch == 'N') c = (x == 7 && y == 11) ? 0x4A3E3E : 0x161212;
+                if (ch == 'K' && b.pattern() == Pattern.SPOTS) c = b.third();
+                rgb[y][x] = c;
+            }
+        }
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                if (!solid[y][x]) continue;
+                boolean edge = x == 0 || y == 0 || x == 15 || y == 15
+                        || !solid[y - 1][x] || !solid[y + 1][x] || !solid[y][x - 1] || !solid[y][x + 1];
+                int c = rgb[y][x];
+                if (edge) c = shade(c, 0.62);
+                img.setRGB(x, y, 0xFF000000 | c);
+            }
+        }
+        return img;
+    }
+
+    // ------------------------------------------------------------------ Helfer
+
+    static int mix(int a, int b, double t) {
+        t = Math.max(0, Math.min(1, t));
+        int r = (int) Math.round(((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
+        int g = (int) Math.round(((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
+        int bl = (int) Math.round((a & 255) * (1 - t) + (b & 255) * t);
+        return (r << 16) | (g << 8) | bl;
+    }
+
+    static int shade(int c, double f) {
+        int r = clamp((int) Math.round(((c >> 16) & 255) * f));
+        int g = clamp((int) Math.round(((c >> 8) & 255) * f));
+        int b = clamp((int) Math.round((c & 255) * f));
+        return (r << 16) | (g << 8) | b;
+    }
+
+    static double luminance(int c) {
+        return 0.299 * ((c >> 16) & 255) + 0.587 * ((c >> 8) & 255) + 0.114 * (c & 255);
+    }
+
+    private static int clamp(int v) {
+        return Math.max(0, Math.min(255, v));
+    }
+
+    static double hash(int x, int y, int seed) {
+        long h = x * 374761393L + y * 668265263L + seed * 2147483647L;
+        h = (h ^ (h >>> 13)) * 1274126177L;
+        h ^= h >>> 16;
+        return (h & 0xFFFFFF) / (double) 0xFFFFFF;
+    }
+
+    /** Glattes Rauschen im Bereich -1..1. */
+    static double valueNoise(double x, double y, int seed) {
+        int x0 = (int) Math.floor(x), y0 = (int) Math.floor(y);
+        double fx = x - x0, fy = y - y0;
+        fx = fx * fx * (3 - 2 * fx);
+        fy = fy * fy * (3 - 2 * fy);
+        double a = hash(x0, y0, seed), b = hash(x0 + 1, y0, seed);
+        double c = hash(x0, y0 + 1, seed), d = hash(x0 + 1, y0 + 1, seed);
+        double v = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+        return v * 2 - 1;
+    }
+
+    /** Punktfeld: > 0 innerhalb eines Flecks. density = Anteil Zellen mit Fleck, radius in Pixeln. */
+    static double spotField(int x, int y, int seed, double density, double radius) {
+        int cell = 3;
+        int cx = Math.floorDiv(x, cell), cy = Math.floorDiv(y, cell);
+        double best = -1;
+        for (int oy = -1; oy <= 1; oy++) {
+            for (int ox = -1; ox <= 1; ox++) {
+                int gx = cx + ox, gy = cy + oy;
+                if (hash(gx, gy, seed + 7) > density * 3.2) continue;
+                double sx = gx * cell + hash(gx, gy, seed + 11) * cell;
+                double sy = gy * cell + hash(gx, gy, seed + 13) * cell;
+                double r = radius * (0.7 + hash(gx, gy, seed + 17) * 0.6);
+                double dist = Math.hypot(x + 0.5 - sx, y + 0.5 - sy);
+                best = Math.max(best, r - dist);
+            }
+        }
+        return best;
+    }
+}

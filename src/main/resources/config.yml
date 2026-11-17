@@ -1,0 +1,73 @@
+# ─────────────────────────────────────────────────────────────
+#  Pfotenfreunde – Einstellungen
+# ─────────────────────────────────────────────────────────────
+
+ressourcenpaket:
+  # Das Plugin erzeugt beim Start ein Ressourcenpaket mit allen Hundetexturen
+  # (liegt auch als Datei unter plugins/Pfotenfreunde/Pfotenfreunde-Ressourcenpaket.zip)
+  # und schickt es jedem Spieler beim Betreten. Funktioniert mit Vanilla, Lunar Client,
+  # Badlion, Feather usw. – auf Windows, macOS und Linux.
+  senden: true
+
+  # Eingebauter Mini-Webserver, der das Paket ausliefert.
+  # WICHTIG: Der Port muss von außen erreichbar sein (Firewall / Hoster-Panel / Router).
+  eingebauter-server: true
+  port: 8164
+  # Auf welche Netzwerkadresse der Webserver hört (leer = alle).
+  bind-adresse: ""
+
+  # Adresse, unter der Spieler deinen Server erreichen (z. B. "mc.meinserver.de" oder "123.45.67.89").
+  # Leer = automatisch die Adresse, mit der sich der Spieler verbunden hat.
+  # Hinter einem Proxy (Velocity/Bungee) hier die öffentliche Adresse eintragen!
+  oeffentliche-adresse: ""
+
+  # Alternativ: Paket selbst hochladen (z. B. GitHub Release, Dropbox mit ?dl=1)
+  # und hier den direkten Download-Link eintragen. Dann wird der Webserver nicht gestartet.
+  externe-url: ""
+
+  # true = Spieler ohne Paket werden gekickt.
+  pflicht: false
+  nachricht: "<gradient:#FFB35C:#FF7AA8><b>Pfotenfreunde</b></gradient> <gray>braucht ein kleines Paket (≈300 KB) für die 24 Hunderassen."
+
+  # Weitere Pakete (z. B. Rucksack-Ressourcenpaket.zip) einfach in den Ordner
+  # plugins/Pfotenfreunde/zusatzpakete/ legen – sie werden mit eingebaut,
+  # Spieler laden dann nur EIN Paket. (Beim Rucksack-Plugin dann ressourcenpaket.url leer lassen.)
+
+adoption:
+  # Bezahlt wird mit diesem Item (Minecraft-Name, z. B. EMERALD, DIAMOND, GOLD_INGOT, BONE)
+  waehrung: EMERALD
+  preis-gewoehnlich: 4
+  preis-selten: 10
+  preis-episch: 18
+  erster-hund-gratis: true
+  # Adoptierte Hunde kommen als Welpe (wachsen in ca. 20 Minuten)
+  als-welpe: true
+  max-hunde: 6
+
+# Was passiert, wenn jemand einen wilden STANDARD-Wolf (Taiga-Wolf) zähmt?
+#   anbieten    = Chat-Knopf "[Ja, Rasse zuweisen]" – der Spieler entscheidet selbst (Standard)
+#   automatisch = bekommt sofort eine zufällige Rasse
+#   aus         = bleibt immer ein normaler Wolf
+# Biom-Wölfe (Ashen, Black, Chestnut, Rusty, Snowy, Spotted, Striped, Woods) und alle
+# bereits gezähmten Wölfe werden NIE verändert.
+frisch-gezaehmte-woelfe: anbieten
+
+# Darf der Besitzer seinen eigenen Hund aus Versehen schlagen?
+besitzer-kann-hund-verletzen: false
+
+# Namensschild über dem Hund immer anzeigen (sonst nur beim Hinschauen)
+namen-immer-sichtbar: false
+
+bedarf:
+  # Alle X Sekunden sinkt Hunger bzw. Laune um 1 (nur solange der Besitzer online ist)
+  hunger-intervall-sekunden: 75
+  laune-intervall-sekunden: 120
+
+vertraege:
+  # Höchstpreis (in der Adoptions-Währung), den man in einem Hundevertrag verlangen kann. 0 = nur kostenlose Verträge.
+  max-preis: 256
+
+training:
+  runden: 5
+  energie-kosten: 12
+  cooldown-sekunden: 20
