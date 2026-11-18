@@ -421,24 +421,7 @@ public final class DogTextures {
     private static int brindle(Breed b, Pt p, int seed) {
         int base = b.base(), light = b.second(), dark = b.third();
         boolean frenchie = b.id().equals("bulldogge");
-        if (b.id().equals("akita")) {
-            // Akita: gestromt mit hellem "Urajiro" an Schnauze, Wangen, Kehle, Brust, Bauch und Beininnenseiten
-            switch (p.region) {
-                case MUZZLE_SIDE, JAW, CHIN, BELLY -> { return light; }
-                case NOSE_FRONT -> { return p.py == 0 ? dark : light; }
-                case MUZZLE_TOP -> { return p.fy > 0.5 ? light : mix(base, light, 0.35); }
-                case CHEEK -> { if (p.up < 0.5) return light; }
-                case FACE -> {
-                    if (p.fy > 0.6) return light;
-                    if (p.py == 1 && (p.px == 0 || p.px == p.fw - 1)) return light;
-                }
-                case CHEST -> { if (p.up < 0.8) return light; }
-                case LEG -> { if (p.fy > 0.65) return light; }
-                case PAW -> { return light; }
-                case TAIL -> { if (p.face == Face.FRONT) return light; }
-                default -> { }
-            }
-        }
+        if (b.id().equals("akita")) return akita(b, p, seed);
         if (frenchie && (p.region == Region.CHEST && p.up < 0.7 || p.region == Region.BELLY && p.len < 0.5)) return light;
         if (isMuzzle(p.region)) return frenchie ? dark : mix(base, dark, 0.45);
         if (p.region == Region.EAR) return frenchie ? mix(base, 0xB07A70, 0.25) : mix(base, dark, 0.3);
@@ -453,6 +436,49 @@ public final class DogTextures {
         coord += valueNoise(p.tx / 2.5, p.ty / 2.5, seed) * 0.35;
         double frac = coord - Math.floor(coord);
         return frac < 0.38 ? mix(base, dark, frenchie ? 0.75 : 0.6) : base;
+    }
+
+    /**
+     * Akita in Schwarz-Brindle: fast schwarzes Fell mit unregelmäßigen silbergrauen Streifen,
+     * weiße Kehle, Brust, Unterkiefer, Lefzen und Pfoten (Urajiro), grau melierter Kopf.
+     */
+    private static int akita(Breed b, Pt p, int seed) {
+        int coal = b.base(), white = b.second(), silver = b.third();
+        double n = valueNoise(p.tx / 2.2, p.ty / 2.2, seed);
+        switch (p.region) {
+            case CHIN, JAW, PAW -> { return white; }
+            case NOSE_FRONT -> { return p.py == 0 ? 0x121214 : white; }
+            case MUZZLE_SIDE -> { return p.up < 0.5 ? white : mix(coal, silver, 0.35 + 0.2 * n); }
+            case MUZZLE_TOP -> { return mix(coal, silver, 0.4 + 0.25 * n); }
+            case CHEEK -> { if (p.up < 0.3) return white; }
+            case FACE -> {
+                if (p.fy > 0.8) return white;
+                if (p.py == 1 && (p.px == 0 || p.px == p.fw - 1)) return mix(coal, silver, 0.55);
+            }
+            case CHEST -> { if (p.up < 0.85) return white; }
+            case BELLY -> { if (p.len < 0.45) return white; }
+            case EAR -> { return coal; }
+            default -> { }
+        }
+        // Kopf: grau meliert statt Streifen
+        if (isHead(p.region)) return n > 0.25 ? mix(coal, silver, 0.3 + 0.3 * n) : coal;
+        // Körper, Beine, Schwanz: unregelmäßige silberne Streifen quer zur Körperachse
+        double coord = switch (p.region) {
+            case SIDE, SPINE, BELLY, REAR, CHEST -> p.len * (p.baby ? 3.2 : 4.6) + p.up * 0.35;
+            case LEG -> p.fy * 2.2 + (p.frontLeg ? 0 : 0.5);
+            case TAIL -> p.fy * 2.4;
+            default -> (p.tx + p.ty) * 0.35;
+        };
+        coord += valueNoise(p.tx / 3.0, p.ty / 4.0, seed + 5) * 0.28;
+        double frac = coord - Math.floor(coord);
+        double width = p.region == Region.LEG ? 0.3 : 0.42;
+        if (frac < width) {
+            // Streifen zur Mitte hin heller, an den Rändern weicher
+            double edge = 1 - Math.abs(frac / width - 0.5) * 2;
+            return mix(coal, silver, 0.38 + 0.35 * edge);
+        }
+        if (p.region == Region.TAIL && p.face == Face.FRONT) return mix(coal, silver, 0.3);
+        return coal;
     }
 
     private static int urajiro(Breed b, Pt p) {

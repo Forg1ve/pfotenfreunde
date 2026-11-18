@@ -92,7 +92,7 @@ public final class Breeds {
                 DARK_MASK, 0xC27B3B, 0xF4EEE6, 0x1F1A17, BROWN_EYE, false, 0.05, "classic",
                 talents(KAMPF, 2, KUNSTSTUECKE, 2), "Verspielter Clown mit Kämpferherz."));
         add(new Breed("akita", "Akita Inu", EPISCH, 1.2, 1.02, 44, 5,
-                BRINDLE, 0x6E4A30, 0xEFE4D2, 0x2A1B12, DARK_EYE, false, 0.45, "classic",
+                BRINDLE, 0x2C2E33, 0xF3F3F0, 0xA3A7AE, DARK_EYE, false, 0.6, "classic",
                 talents(BEWACHEN, 3, ROBUSTHEIT, 2, GEHORSAM, 2), "Stolzer Wächter aus Japan, treu bis zum Ende."));
         add(new Breed("mischling", "Mischling", GEWOEHNLICH, 0.92, 1.0, 32, 4,
                 PATCHES, 0xB08758, 0xEDE3D2, 0x5A3B24, AMBER_EYE, true, 0.35, "classic",
