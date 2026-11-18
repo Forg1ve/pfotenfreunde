@@ -76,6 +76,14 @@ public final class DogListener implements Listener {
         // Normale (Vanilla-)Wölfe werden nie angefasst – auch keine bereits gezähmten.
         if (!DogData.isDog(wolf)) return;
 
+        // Ein wütender Hund lässt sich mit einem Leckerli beruhigen
+        if (custom == CustomItems.Type.LECKERLI && plugin.care().isAngryAtPlayer(wolf)
+                && (DogManager.isOwner(wolf, player) || plugin.care().mayCalmAsVictim(wolf, player))) {
+            event.setCancelled(true);
+            plugin.care().calm(player, wolf);
+            return;
+        }
+
         if (!DogManager.isOwner(wolf, player)) {
             if (player.isSneaking()) {
                 event.setCancelled(true);
@@ -260,6 +268,10 @@ public final class DogListener implements Listener {
     public void onTarget(org.bukkit.event.entity.EntityTargetLivingEntityEvent event) {
         if (!(event.getEntity() instanceof Wolf wolf) || !DogData.isDog(wolf)) return;
         LivingEntity target = event.getTarget();
+        if (target instanceof Player p && plugin.care().isCalmedTowards(wolf, p)) {
+            event.setCancelled(true);
+            return;
+        }
         if (target == null || target instanceof Player) return;
         if (!Hostility.isHostile(target)) event.setCancelled(true);
     }
@@ -292,6 +304,20 @@ public final class DogListener implements Listener {
                 && owner.getLocation().distanceSquared(wolf.getLocation()) < 32 * 32) {
             owner.sendActionBar(Ui.mm("<#A9B4C2>🛡 " + Ui.esc(d.name()) + ": Rüstung "
                     + Ui.bar(d.armor(), d.maxArmor(), 10, "#A9B4C2") + " <white>" + (int) d.armor() + "/" + d.maxArmor()));
+        }
+    }
+
+    /** Greift ein beruhigter Spieler erneut an, darf sich der Hund wieder wehren. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlayerAttacksAgain(EntityDamageByEntityEvent event) {
+        Player attacker = event.getDamager() instanceof Player p ? p
+                : event.getDamager() instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof Player p2 ? p2 : null;
+        if (attacker == null) return;
+        Entity victim = event.getEntity();
+        if (victim instanceof Wolf w && DogData.isDog(w)) {
+            plugin.care().forgetCalm(w.getUniqueId(), attacker.getUniqueId());
+        } else if (victim instanceof Player owner) {
+            for (Wolf w : plugin.dogs().loadedDogs(owner.getUniqueId())) plugin.care().forgetCalm(w.getUniqueId(), attacker.getUniqueId());
         }
     }
 

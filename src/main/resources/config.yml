@@ -64,6 +64,14 @@ bedarf:
   hunger-intervall-sekunden: 75
   laune-intervall-sekunden: 120
 
+beruhigen:
+  # Ein Hund, der einen Spieler angreift, lässt sich mit einem Hundeleckerli beruhigen (Rechtsklick).
+  # Der Besitzer kann das immer. Darf es auch der angegriffene Spieler selbst?
+  angegriffener-darf-beruhigen: true
+  # So lange greift der Hund diesen Spieler danach nicht mehr von sich aus an
+  # (greift der Spieler erneut an, wehrt sich der Hund sofort wieder).
+  sekunden: 60
+
 vertraege:
   # Höchstpreis (in der Adoptions-Währung), den man in einem Hundevertrag verlangen kann. 0 = nur kostenlose Verträge.
   max-preis: 256

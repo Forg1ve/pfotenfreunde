@@ -23,6 +23,7 @@ Spieler. Läuft mit **Vanilla, Lunar Client, Badlion, Feather** – auf **Window
 | Hund-Menü | **Schleichen + Rechtsklick** auf deinen Hund, oder `/hund menu` |
 | Sitz / Auf | normaler Rechtsklick (wie Vanilla) |
 | Füttern | Rechtsklick mit **Hundeleckerli** oder Fleisch |
+| Hund beruhigen | Greift ein Hund einen Spieler an: Rechtsklick mit **Hundeleckerli** (Besitzer oder der angegriffene Spieler, siehe `beruhigen` in der config) |
 | Bürsten | Rechtsklick mit der **Fellbürste** |
 | Apportieren | **Tennisball** werfen (Rechtsklick) – der Hund bringt ihn zurück |
 | Alle Hunde rufen | **Hundepfeife** (Schleichen + Pfeife = Sitz für alle) oder `/hund rufen` |

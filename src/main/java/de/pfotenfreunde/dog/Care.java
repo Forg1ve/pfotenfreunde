@@ -117,7 +117,76 @@ public final class Care {
         player.sendActionBar(Ui.mm("<#FF9DE2>" + trick.displayName + "! <gray>" + trick.description));
     }
 
+    // ------------------------------------------------------------------ Beruhigen
+
+    /** Hund → (Spieler → beruhigt bis). Solange greift der Hund diesen Spieler nicht von sich aus an. */
+    private final Map<UUID, Map<UUID, Long>> calmed = new HashMap<>();
+
+    public boolean isAngryAtPlayer(Wolf wolf) {
+        return wolf.getTarget() instanceof Player || wolf.isAngry();
+    }
+
+    /** Darf der angegriffene Spieler selbst den Hund beruhigen? (config) */
+    public boolean mayCalmAsVictim(Wolf wolf, Player player) {
+        return plugin.getConfig().getBoolean("beruhigen.angegriffener-darf-beruhigen", true)
+                && wolf.getTarget() instanceof Player t && t.getUniqueId().equals(player.getUniqueId());
+    }
+
+    public boolean isCalmedTowards(Wolf wolf, Player player) {
+        Map<UUID, Long> m = calmed.get(wolf.getUniqueId());
+        if (m == null) return false;
+        Long until = m.get(player.getUniqueId());
+        if (until == null) return false;
+        if (until < System.currentTimeMillis()) {
+            m.remove(player.getUniqueId());
+            return false;
+        }
+        return true;
+    }
+
+    public void forgetCalm(UUID dog, UUID player) {
+        Map<UUID, Long> m = calmed.get(dog);
+        if (m != null) m.remove(player);
+    }
+
+    public void calm(Player player, Wolf wolf) {
+        DogData d = new DogData(wolf);
+        if (!TrainingManager.takeTreat(player)) {
+            player.sendMessage(Ui.msg("Du brauchst ein <#E8A55C>Hundeleckerli</#E8A55C>, um " + Ui.esc(d.name()) + " zu beruhigen."));
+            return;
+        }
+        LivingEntityHolder target = new LivingEntityHolder(wolf.getTarget());
+        long seconds = Math.max(5, plugin.getConfig().getInt("beruhigen.sekunden", 60));
+        if (target.player != null) {
+            calmed.computeIfAbsent(wolf.getUniqueId(), k -> new HashMap<>())
+                    .put(target.player.getUniqueId(), System.currentTimeMillis() + seconds * 1000);
+        }
+        wolf.setTarget(null);
+        wolf.setAngry(false);
+        wolf.getPathfinder().stopPathfinding();
+        d.hunger(d.hunger() + 6);
+        d.mood(d.mood() + 2);
+        Location h = head(wolf);
+        wolf.getWorld().spawnParticle(Particle.HEART, h, 4, 0.3, 0.2, 0.3, 0);
+        wolf.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, h, 8, 0.4, 0.3, 0.4, 0);
+        wolf.getWorld().playSound(wolf.getLocation(), Sound.ENTITY_GENERIC_EAT, 0.8f, 1.2f);
+        wolf.getWorld().playSound(wolf.getLocation(), Sound.ENTITY_WOLF_WHINE, 0.9f, 1.3f);
+        String who = target.player == null ? "" : " und lässt <white>" + Ui.esc(target.player.getName()) + "</white> in Ruhe";
+        player.sendActionBar(Ui.mm("<#7CFF7A>" + Ui.esc(d.name()) + " hat sich beruhigt" + who + "."));
+        Player owner = DogManager.owner(wolf);
+        if (owner != null && !owner.equals(player)) {
+            owner.sendMessage(Ui.msg("<white>" + Ui.esc(player.getName()) + "</white> hat " + Ui.esc(d.name()) + " mit einem Leckerli beruhigt."));
+        }
+    }
+
+    private record LivingEntityHolder(Player player) {
+        LivingEntityHolder(org.bukkit.entity.LivingEntity e) {
+            this(e instanceof Player p ? p : null);
+        }
+    }
+
     public void forget(UUID dog) {
         cooldowns.keySet().removeIf(k -> k.startsWith(dog.toString()));
+        calmed.remove(dog);
     }
 }
