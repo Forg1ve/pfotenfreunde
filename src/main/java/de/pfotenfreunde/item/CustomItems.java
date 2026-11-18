@@ -30,6 +30,7 @@ public final class CustomItems {
         PFEIFE(Material.PAPER, "pfeife", "<#C7CDD6>Hundepfeife", 1,
                 "<gray>Rechtsklick: alle Hunde zu dir rufen.",
                 "<gray>Schleichen + Rechtsklick: Sitz / Auf!",
+                "<gray>Schleichen + Linksklick: wer gerufen wird",
                 "<dark_gray>Teleport über weite Strecken ab Gehorsam Lv2."),
         BUERSTE(Material.BRUSH, "buerste", "<#C68650>Fellbürste", 1,
                 "<gray>Rechtsklick auf deinen Hund: bürsten.",

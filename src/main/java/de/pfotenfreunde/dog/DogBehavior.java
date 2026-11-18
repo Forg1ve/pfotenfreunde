@@ -703,8 +703,12 @@ public final class DogBehavior {
             player.sendActionBar(Ui.mm(anyStanding ? "<#7FD1FF><b>Sitz!</b>" : "<#9CFF8A><b>Auf, komm!</b>"));
             return;
         }
-        int called = 0;
+        int called = 0, skipped = 0;
         for (DogIndex.Entry e : entries) {
+            if (!e.callable) {
+                skipped++;
+                continue;
+            }
             Wolf w = plugin.dogs().loaded(e.dog);
             boolean canTeleport;
             if (w != null) {
@@ -719,6 +723,9 @@ public final class DogBehavior {
                 called++;
             }
         }
-        player.sendActionBar(Ui.mm(called > 0 ? "<#9CFF8A>Pfiff! <gray>" + called + " Hund(e) kommen." : "<gray>Kein Hund hört dich. <dark_gray>(Gehorsam Lv2 für weite Rufe)"));
+        String extra = skipped > 0 ? " <dark_gray>(" + skipped + " bleiben, wo sie sind)" : "";
+        player.sendActionBar(Ui.mm(called > 0 ? "<#9CFF8A>Pfiff! <gray>" + called + " Hund(e) kommen." + extra
+                : skipped > 0 && called == 0 ? "<gray>Kein Hund ist zum Rufen eingestellt. <dark_gray>(Schleichen + Linksklick)"
+                : "<gray>Kein Hund hört dich. <dark_gray>(Gehorsam Lv2 für weite Rufe)"));
     }
 }

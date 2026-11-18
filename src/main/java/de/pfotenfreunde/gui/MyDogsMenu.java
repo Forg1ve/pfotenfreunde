@@ -94,6 +94,8 @@ public final class MyDogsMenu extends Menu {
                 "<white>Fellbürste</white> <gray>& Streicheln: Laune und Bindung",
                 "<white>Hundepfeife</white> <gray>ruft alle Hunde, Schleichen = Sitz",
                 "<gray>Rezepte findest du im Rezeptbuch."));
+        set(38, Ui.item(Material.GOAT_HORN, "<#9CFF8A>Rufliste", "<gray>Lege fest, welche Hunde kommen,",
+                "<gray>wenn du sie rufst.", "<dark_gray>Auch: Schleichen + Linksklick"), c -> new CallMenu(plugin, player).open(player));
         set(44, Ui.item(Material.BARRIER, "<#FF6B6B>Schließen"), c -> player.closeInventory());
     }
 }

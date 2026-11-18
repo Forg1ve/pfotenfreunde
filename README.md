@@ -26,6 +26,7 @@ Spieler. Läuft mit **Vanilla, Lunar Client, Badlion, Feather** – auf **Window
 | Bürsten | Rechtsklick mit der **Fellbürste** |
 | Apportieren | **Tennisball** werfen (Rechtsklick) – der Hund bringt ihn zurück |
 | Alle Hunde rufen | **Hundepfeife** (Schleichen + Pfeife = Sitz für alle) oder `/hund rufen` |
+| Wer gerufen wird | **Schleichen + Linksklick** (mit Pfeife oder leerer Hand in die Luft) oder `/hund rufliste` – dauerhaft pro Hund |
 | Übersicht | `/hund` bzw. `/hund liste` |
 
 | Hund weitergeben | Hund-Menü → **📜 Besitz übertragen** → Vertrag ausstellen |

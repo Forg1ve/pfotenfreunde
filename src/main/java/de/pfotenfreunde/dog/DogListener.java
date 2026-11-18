@@ -134,6 +134,17 @@ public final class DogListener implements Listener {
     @EventHandler(ignoreCancelled = false)
     public void onInteract(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) return;
+        // Schleichen + Linksklick: Rufliste (mit Pfeife überall, mit leerer Hand nur in die Luft – stört kein Abbauen)
+        if (event.getPlayer().isSneaking() && (event.getAction() == Action.LEFT_CLICK_AIR || event.getAction() == Action.LEFT_CLICK_BLOCK)) {
+            ItemStack held = event.getItem();
+            boolean whistle = CustomItems.is(held, CustomItems.Type.PFEIFE);
+            boolean emptyAir = (held == null || held.isEmpty()) && event.getAction() == Action.LEFT_CLICK_AIR;
+            if ((whistle || emptyAir) && plugin.index().count(event.getPlayer().getUniqueId()) > 0) {
+                event.setCancelled(true);
+                new de.pfotenfreunde.gui.CallMenu(plugin, event.getPlayer()).open(event.getPlayer());
+            }
+            return;
+        }
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         Player player = event.getPlayer();
         if (plugin.contracts().isContract(event.getItem())) {

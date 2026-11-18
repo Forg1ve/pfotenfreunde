@@ -30,6 +30,8 @@ public final class DogIndex {
         public String breed;
         public int level;
         public int obedience;
+        /** Kommt dieser Hund, wenn man alle ruft (Pfeife, /hund rufen)? Dauerhaft, bis man es umstellt. */
+        public boolean callable = true;
         public String world;
         public double x, y, z;
 
@@ -69,6 +71,7 @@ public final class DogIndex {
                 e.breed = s.getString("rasse", "mischling");
                 e.level = s.getInt("stufe");
                 e.obedience = s.getInt("gehorsam");
+                e.callable = s.getBoolean("rufbar", true);
                 e.world = s.getString("welt");
                 e.x = s.getDouble("x");
                 e.y = s.getDouble("y");
@@ -90,6 +93,7 @@ public final class DogIndex {
             yml.set(p + "rasse", e.breed);
             yml.set(p + "stufe", e.level);
             yml.set(p + "gehorsam", e.obedience);
+            yml.set(p + "rufbar", e.callable);
             yml.set(p + "welt", e.world);
             yml.set(p + "x", Math.round(e.x * 10) / 10.0);
             yml.set(p + "y", Math.round(e.y * 10) / 10.0);
@@ -121,6 +125,14 @@ public final class DogIndex {
         e.y = l.getY();
         e.z = l.getZ();
         dirty = true;
+    }
+
+    public void setCallable(UUID dog, boolean value) {
+        Entry e = byDog.get(dog);
+        if (e != null && e.callable != value) {
+            e.callable = value;
+            dirty = true;
+        }
     }
 
     public void remove(UUID dog) {
