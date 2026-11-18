@@ -1,6 +1,6 @@
 # 🐾 Pfotenfreunde – Hunde-Plugin für Paper 26.3
 
-25 Hunderassen mit **eigenen Texturen** (erwachsen + Welpe + wütend), eigener Größe, eigenem Tempo,
+28 Hunderassen mit **eigenen Texturen** (erwachsen + Welpe + wütend), eigener Größe, eigenem Tempo,
 eigenen Talenten, Pflege-System und einem Trainings-Minispiel mit 8 Fähigkeiten.
 
 Kein Client-Mod nötig: Das Plugin baut beim Start automatisch ein Ressourcenpaket und schickt es jedem
@@ -69,21 +69,41 @@ Hunde lernen auch nebenbei: Bälle holen (Apportieren), Monster besiegen (Kampf/
 | Gehorsam | Grundlage – andere Fähigkeiten max. Gehorsam+2. Lv1: Bewachen, Lv2: Pfeife ruft über jede Entfernung |
 | Bei Fuß | +6 % Laufgeschwindigkeit pro Stufe |
 | Apportieren | Ball holen; ab Lv1 sammelt er herumliegende Beute für dich ein |
-| Bewachen | Wachmodus: bleibt an einem Ort und greift Monster an (Radius 6 + 2/Stufe) |
+| Bewachen | Ort bewachen oder Begleitschutz: greift feindliche Monster an (Radius 6 + 2/Stufe) |
 | Kampf | +1 Schaden pro Stufe, ab Lv4 Rückstoß |
 | Spürnase | Schnüffeln lässt Monster leuchten; ab Lv3 Erz-Spur, Lv5 Diamanten/Antiker Schrott |
 | Kunststücke | Pfote, Rolle, Sprung, Tanz, Salto |
-| Robustheit | +4 Leben pro Stufe und Selbstheilung |
+| Robustheit | +4 Leben und +3 Rüstungspunkte pro Stufe, Selbstheilung |
+| Elixiere | Weitere Plätze für Trank-Effekte (siehe unten) |
+| Aura | Aura-Modus: Monster bleiben 20 Blöcke fern; jede Stufe wirkt auf mehr Arten |
+
+### Modi kombinieren
+Grundmodus: **Bei Fuß**, **Sitz** oder **Ort bewachen**. Dazu lassen sich Zusätze einschalten:
+**Begleitschutz** (mit Bei Fuß; greift Monster rund um dich an, ab Bewachen Lv1) und **Aura** (mit jedem Modus, ab Aura Lv1, kostet etwas Energie – `aura.energie-pro-minute`).
+Hunde greifen grundsätzlich nur feindliche Monster an – nie Villager, Tiere, Golems oder friedliche/neutrale Mobs.
+
+### Trank-Effekte
+Feuerresistenz, Regeneration, Stärke, Schnelligkeit, Resistenz, Wasseratmung, Sprungkraft, Sanfter Fall.
+Platz 1 von Anfang an; Platz 2: Elixiere Lv2 + Hund Lv8; Platz 3: Elixiere Lv4 + Hund Lv18; Platz 4: Elixiere Lv5 + Hund Lv30
+(Hund-Stufe = Summe aller Fähigkeitsstufen, max. 50).
+
+### Rüstung
+Jeder Hund hat Rüstungspunkte (2 + 3 × Robustheit). Jeder Treffer nutzt sie ab, 8 Sekunden nach dem letzten Kampf füllen sie sich wieder auf.
+
+### Seele und Erweckungsritual
+Stirbt ein Hund, bekommt der Besitzer seine **Seele** ins Inventar (offline: beim nächsten Login). Rezept für das **Erweckungsritual**:
+Ghast-Träne oben, Goldener Apfel – Seele – Goldener Apfel in der Mitte, Knochenblock unten. Rechtsklick auf den Boden
+holt den Hund mit allen Fähigkeiten, Training und Bindung zurück. Nur der Besitzer kann das Ritual durchführen.
 
 ### Rassen
 Labrador, Golden Retriever, Deutscher Schäferhund, Husky, Dackel, Beagle, Border Collie, Pudel, Dalmatiner,
 Bernhardiner, Rottweiler, Dobermann, Mops, Chihuahua, Windhund, Shiba Inu, Corgi, Französische Bulldogge,
-Deutsche Dogge, Berner Sennenhund, Jack Russell Terrier, Samojede, Boxer, Akita Inu (gestromt), Mischling.
+Deutsche Dogge, Berner Sennenhund, Jack Russell Terrier, Samojede, Boxer, Akita Inu (gestromt), Sheltie, Australian Shepherd (Blue Merle), Holländischer Schäferhund, Mischling.
 
 ## Admin
 - `/hund admin items [Spieler]` – Starter-Set (Leckerli, Bälle, Pfeife, Bürste)
 - `/hund admin geben <rasse> [Spieler]` – Hund schenken
-- `/hund admin rassen` – alle 25 Rassen als Schaufenster vor dir spawnen
+- `/hund admin rassen` – alle 28 Rassen als Schaufenster vor dir spawnen
 - `/hund admin max` – nächsten eigenen Hund auf alle Fähigkeiten Lv5 setzen (zum Testen)
 - Rechte: `pfotenfreunde.admin`, `pfotenfreunde.unbegrenzt` (kein Hunde-Limit), `pfotenfreunde.gratis`
 

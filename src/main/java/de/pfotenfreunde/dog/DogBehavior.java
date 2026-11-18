@@ -164,11 +164,13 @@ public final class DogBehavior {
                 if (plugin.training().isTraining(wolf)) continue;
                 DogData d = new DogData(wolf);
                 syncMode(wolf, d);
+                if (d.aura()) aura(wolf, d);
                 if (d.mode() == DogData.Mode.WACHE) {
                     guard(wolf, d);
                     continue;
                 }
                 if (wolf.isSitting()) continue;
+                if (d.escort() && escort(wolf, d, player)) continue;
                 fetch(wolf, d, player);
             }
         }
@@ -218,6 +220,20 @@ public final class DogBehavior {
                     wolf.getWorld().playSound(wolf.getLocation(), Sound.ENTITY_WOLF_WHINE, 1f, 1f);
                     player.sendActionBar(Ui.mm("<#FF8A8A>" + Ui.esc(d.name()) + " hat Hunger! <gray>Gib ihm ein Leckerli oder Fleisch."));
                 }
+                // Trank-Effekte auffrischen (kurze Dauer, damit Abschalten sofort wirkt)
+                if (seconds % 5 == 0) applyEffects(wolf, d);
+                // Rüstung regeneriert außerhalb des Kampfes
+                regenArmor(wolf, d);
+                // Aura kostet etwas Energie; ohne Energie erlischt sie
+                int drain = plugin.getConfig().getInt("aura.energie-pro-minute", 2);
+                if (d.aura() && drain > 0 && seconds % Math.max(1, 60 / drain) == 0) {
+                    d.energy(d.energy() - 1);
+                    if (d.energy() <= 0) {
+                        d.aura(false);
+                        player.sendMessage(Ui.msg(Ui.esc(d.name()) + " ist erschöpft – die <#B08CFF>Aura</#B08CFF> erlischt."));
+                    }
+                }
+                if (d.aura() && seconds % 60 == 0) plugin.dogs().addXp(wolf, Skill.AURA, 1, true);
                 if (seconds % 30 == 0) {
                     plugin.index().update(wolf);
                     Location last = walkTrack.put(wolf.getUniqueId(), wolf.getLocation());
@@ -252,10 +268,11 @@ public final class DogBehavior {
             target = null;
         }
         if (target == null) {
-            Monster best = null;
+            LivingEntity best = null;
             double bestDist = Double.MAX_VALUE;
             for (Entity e : home.getWorld().getNearbyEntities(home, radius, radius / 2.0 + 2, radius)) {
-                if (!(e instanceof Monster m) || e instanceof Creeper || m.isDead()) continue;
+                if (!Hostility.isGuardTarget(e)) continue;
+                LivingEntity m = (LivingEntity) e;
                 double dd = m.getLocation().distanceSquared(home);
                 if (dd < bestDist && wolf.hasLineOfSight(m)) {
                     best = m;
@@ -269,6 +286,120 @@ public final class DogBehavior {
             } else if (dist > 1.8) {
                 wolf.getPathfinder().moveTo(home, 1.0);
             }
+        }
+    }
+
+    // ------------------------------------------------------------------ Begleitschutz
+
+    /** Bewachen im Bei-Fuß-Modus: verteidigt die Umgebung des Besitzers. @return true, wenn gerade gekämpft wird */
+    private boolean escort(Wolf wolf, DogData d, Player owner) {
+        if (wolf.getWorld() != owner.getWorld()) return false;
+        int radius = 6 + 2 * d.level(Skill.BEWACHEN);
+        LivingEntity target = wolf.getTarget();
+        if (target != null) {
+            boolean tooFar = target.getLocation().distanceSquared(owner.getLocation()) > (radius + 6) * (radius + 6);
+            if (target.isDead() || tooFar || !Hostility.isHostile(target) && !(target instanceof Player)) {
+                wolf.setTarget(null);
+                return false;
+            }
+            return true;
+        }
+        LivingEntity best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (Entity e : owner.getNearbyEntities(radius, radius / 2.0 + 2, radius)) {
+            if (!Hostility.isGuardTarget(e)) continue;
+            double dd = e.getLocation().distanceSquared(owner.getLocation());
+            if (dd < bestDist && wolf.hasLineOfSight(e)) {
+                best = (LivingEntity) e;
+                bestDist = dd;
+            }
+        }
+        if (best == null) return false;
+        wolf.setTarget(best);
+        wolf.getWorld().playSound(wolf.getLocation(), Sound.ENTITY_WOLF_GROWL, 1f, 1f);
+        wolf.getWorld().spawnParticle(Particle.ANGRY_VILLAGER, wolf.getLocation().add(0, wolf.getHeight() + 0.3, 0), 1);
+        return true;
+    }
+
+    // ------------------------------------------------------------------ Aura
+
+    public static final int AURA_RADIUS = 20;
+
+    private void aura(Wolf wolf, DogData d) {
+        int level = d.level(Skill.AURA);
+        if (level < 1) {
+            d.aura(false);
+            return;
+        }
+        Location center = wolf.getLocation();
+        for (Entity e : wolf.getNearbyEntities(AURA_RADIUS, AURA_RADIUS / 2.0, AURA_RADIUS)) {
+            if (!Hostility.scaredBy(e, level)) continue;
+            org.bukkit.entity.Mob mob = (org.bukkit.entity.Mob) e;
+            Vector away = mob.getLocation().toVector().subtract(center.toVector()).setY(0);
+            if (away.lengthSquared() < 0.01) away = new Vector(1, 0, 0);
+            away.normalize();
+            // Ziel nicht weiter verfolgen, Creeper hören auf zu zischen
+            LivingEntity t = mob.getTarget();
+            if (t != null && t.getLocation().distanceSquared(center) < (AURA_RADIUS + 4) * (AURA_RADIUS + 4)) mob.setTarget(null);
+            if (mob instanceof Creeper c) {
+                c.setIgnited(false);
+                c.setFuseTicks(0);
+            }
+            if (mob instanceof org.bukkit.entity.Phantom || mob instanceof org.bukkit.entity.Ghast) {
+                mob.setVelocity(away.clone().multiply(0.6).setY(0.25));
+            } else {
+                Location flee = center.clone().add(away.multiply(AURA_RADIUS + 4));
+                flee.setY(mob.getLocation().getY());
+                mob.getPathfinder().moveTo(flee, 1.35);
+            }
+            if (seconds % 3 == 0) mob.getWorld().spawnParticle(Particle.SMOKE, mob.getEyeLocation(), 3, 0.2, 0.2, 0.2, 0.01);
+        }
+        // sichtbarer Aura-Ring etwa alle zwei Sekunden
+        if (System.currentTimeMillis() / 250 % 8 == 0) {
+            double radius = 0.9 * Math.max(0.7, d.breed().scale());
+            for (int i = 0; i < 12; i++) {
+                double a = Math.PI * 2 * i / 12;
+                wolf.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME,
+                        center.clone().add(Math.cos(a) * radius, 0.15, Math.sin(a) * radius), 1, 0, 0, 0, 0);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ Effekte & Rüstung
+
+    public void applyEffects(Wolf wolf, DogData d) {
+        java.util.List<Elixir> active = d.effects();
+        int slots = d.effectSlots();
+        if (active.size() > slots) {
+            active = new java.util.ArrayList<>(active.subList(0, slots));
+            d.effects(active);
+        }
+        for (Elixir e : Elixir.values()) {
+            if (active.contains(e)) {
+                wolf.addPotionEffect(new PotionEffect(e.type, 20 * 12, 0, true, false, true));
+            } else {
+                PotionEffect cur = wolf.getPotionEffect(e.type);
+                if (cur != null && cur.isAmbient() && cur.getDuration() <= 20 * 12) wolf.removePotionEffect(e.type);
+            }
+        }
+    }
+
+    private final Map<UUID, Long> lastHit = new HashMap<>();
+
+    public void onArmorHit(Wolf wolf) {
+        lastHit.put(wolf.getUniqueId(), System.currentTimeMillis());
+    }
+
+    private void regenArmor(Wolf wolf, DogData d) {
+        Long hit = lastHit.get(wolf.getUniqueId());
+        if (hit != null && System.currentTimeMillis() - hit < 8_000) return;
+        if (wolf.getTarget() != null) return;
+        double max = d.maxArmor();
+        double cur = d.armor();
+        if (cur < max && seconds % 2 == 0) {
+            d.armor(cur + 1);
+            plugin.dogs().applyArmor(wolf);
+            if (cur + 1 >= max) wolf.getWorld().playSound(wolf.getLocation(), Sound.ITEM_ARMOR_EQUIP_CHAIN, 0.5f, 1.4f);
         }
     }
 

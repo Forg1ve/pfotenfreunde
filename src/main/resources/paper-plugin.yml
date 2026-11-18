@@ -2,7 +2,7 @@ name: Pfotenfreunde
 version: '${version}'
 main: de.pfotenfreunde.Pfotenfreunde
 bootstrapper: de.pfotenfreunde.PfotenBootstrap
-description: 25 Hunderassen mit eigenen Texturen, Pflege und Training.
+description: 28 Hunderassen mit eigenen Texturen, Pflege und Training.
 api-version: '26.3'
 authors: [Pfotenfreunde]
 permissions:
@@ -13,5 +13,5 @@ permissions:
     description: Kein Limit für die Anzahl an Hunden
     default: op
   pfotenfreunde.gratis:
-    description: Adoption kostet nichts
-    default: op
+    description: Adoption kostet nichts (muss bewusst vergeben werden, auch OPs zahlen normal)
+    default: false

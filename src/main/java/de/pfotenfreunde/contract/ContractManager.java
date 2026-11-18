@@ -293,11 +293,10 @@ public final class ContractManager {
             return "Der Hund gehört inzwischen jemand anderem – der Vertrag ist ungültig.";
         }
         if (c.buyer != null && !c.buyer.equals(signer.getUniqueId())) return "Dieser Vertrag ist nur für " + c.buyerName + " bestimmt.";
-        int max = plugin.getConfig().getInt("adoption.max-hunde", 6);
-        if (plugin.index().count(signer.getUniqueId()) >= max && !signer.hasPermission("pfotenfreunde.unbegrenzt")) {
-            return "Du hast schon " + max + " Hunde – mehr gehen nicht.";
+        if (!plugin.dogs().canTakeAnotherDog(signer)) {
+            return "Du hast schon " + plugin.dogs().maxDogs() + " Hunde – mehr gehen nicht.";
         }
-        if (checkPayment && c.price > 0 && !signer.getInventory().containsAtLeast(ItemStack.of(plugin.dogs().currency()), c.price)) {
+        if (checkPayment && c.price > 0 && plugin.dogs().countCurrency(signer) < c.price) {
             return "Dir fehlen " + c.price + "× " + plugin.dogs().currencyName() + " für diesen Vertrag.";
         }
         return null;
@@ -372,7 +371,10 @@ public final class ContractManager {
             return;
         }
         if (c.price > 0) {
-            buyer.getInventory().removeItem(ItemStack.of(plugin.dogs().currency(), c.price));
+            if (!plugin.dogs().takeCurrency(buyer, c.price)) {
+                buyer.sendMessage(Ui.msg("<#FF6B6B>Dir fehlen " + c.price + "× " + plugin.dogs().currencyName() + "."));
+                return;
+            }
             pay(c.seller, c.price);
         }
         contractItem.setAmount(0);

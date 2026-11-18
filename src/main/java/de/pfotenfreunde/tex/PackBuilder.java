@@ -76,6 +76,8 @@ public final class PackBuilder {
             itemModel(zip, CustomItems.Type.BUERSTE.model, Icons.draw(Icons.BUERSTE));
             itemModel(zip, "herz", Icons.draw(Icons.HERZ));
             itemModel(zip, "vertrag", Icons.draw(Icons.VERTRAG));
+            itemModel(zip, "seele", Icons.draw(Icons.SEELE));
+            itemModel(zip, "ritual", Icons.draw(Icons.RITUAL));
             for (java.io.File extra : extras) mergeExtra(zip, extra, written, log);
         }
         byte[] data = bytes.toByteArray();

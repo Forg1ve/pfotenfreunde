@@ -123,6 +123,44 @@ public final class Icons {
             "................",
     };
 
+    public static final String[] SEELE = {
+            "................",
+            "....QQ....QQ....",
+            "...QqqQ..QqqQ...",
+            "...QqqqQQQqqQ...",
+            "..QqqqqqqqqqqQ..",
+            "..QqqeeqqqeeqQ..",
+            "..QqqzeqqqzeqQ..",
+            "..QqqqqqqqqqqQ..",
+            "...QqqqzzqqqQ...",
+            "...QqqqqqqqqQ...",
+            "....QqqqqqqQ....",
+            ".....QqqqqqQ....",
+            "......QqqqQ.....",
+            ".......QqQ......",
+            "........Q.......",
+            "................",
+    };
+
+    public static final String[] RITUAL = {
+            "................",
+            ".......u........",
+            "......uUu.......",
+            ".......U........",
+            ".....QqqqQ......",
+            "....QqeqqqQ.....",
+            "...QqeqqqqqQ....",
+            "...QqqqzzqqQ....",
+            "...QqqqzzqqQ....",
+            "....QqqqqqQ.....",
+            ".....QqqqQ......",
+            "...nnnnnnnnn....",
+            "..nmmmmmmmmmn...",
+            "..nmmmmmmmmmn...",
+            "...nnnnnnnnn....",
+            "................",
+    };
+
     private static final Map<Character, Integer> PALETTE = Map.ofEntries(
             Map.entry('o', 0x3A2416),
             Map.entry('L', 0xC88B4A),
@@ -137,7 +175,15 @@ public final class Icons {
             Map.entry('W', 0xA0663A),
             Map.entry('R', 0xE8475B),
             Map.entry('P', 0xEBD9AE),
-            Map.entry('k', 0x8A7350)
+            Map.entry('k', 0x8A7350),
+            Map.entry('q', 0x8FE3F5),
+            Map.entry('Q', 0x2B6F8A),
+            Map.entry('e', 0xF4FDFF),
+            Map.entry('z', 0x1E4E63),
+            Map.entry('u', 0x5FD8F0),
+            Map.entry('U', 0xE8FBFF),
+            Map.entry('n', 0x3C2A1E),
+            Map.entry('m', 0xC7B08A)
     );
 
     public static BufferedImage draw(String[] rows) {

@@ -21,7 +21,8 @@ public final class DogData {
 
     public enum Mode { FOLGEN, SITZ, WACHE }
 
-    private static NamespacedKey kBreed, kName, kHunger, kMood, kEnergy, kBond, kMode, kGuard, kBorn, kFetch, kTrainings;
+    private static NamespacedKey kBreed, kName, kHunger, kMood, kEnergy, kBond, kMode, kGuard, kBorn, kFetch, kTrainings,
+            kEscort, kAura, kEffects, kArmor;
     private static final Map<Skill, NamespacedKey> kSkill = new EnumMap<>(Skill.class);
 
     public static void init(Plugin plugin) {
@@ -36,6 +37,10 @@ public final class DogData {
         kBorn = new NamespacedKey(plugin, "born");
         kFetch = new NamespacedKey(plugin, "fetch");
         kTrainings = new NamespacedKey(plugin, "trainings");
+        kEscort = new NamespacedKey(plugin, "escort");
+        kAura = new NamespacedKey(plugin, "aura");
+        kEffects = new NamespacedKey(plugin, "effects");
+        kArmor = new NamespacedKey(plugin, "armor");
         for (Skill s : Skill.values()) kSkill.put(s, new NamespacedKey(plugin, "xp_" + s.key()));
     }
 
@@ -98,6 +103,71 @@ public final class DogData {
 
     public void fetchEnabled(boolean value) {
         pdc.set(kFetch, PersistentDataType.BOOLEAN, value);
+    }
+
+    /** Begleitschutz: greift beim Folgen Monster rund um den Besitzer an. */
+    public boolean escort() {
+        return pdc.getOrDefault(kEscort, PersistentDataType.BOOLEAN, false);
+    }
+
+    public void escort(boolean value) {
+        pdc.set(kEscort, PersistentDataType.BOOLEAN, value);
+    }
+
+    /** Aura-Modus aktiv. */
+    public boolean aura() {
+        return pdc.getOrDefault(kAura, PersistentDataType.BOOLEAN, false);
+    }
+
+    public void aura(boolean value) {
+        pdc.set(kAura, PersistentDataType.BOOLEAN, value);
+    }
+
+    /** Aktive Trank-Effekte (Namen aus {@link Elixir}). */
+    public java.util.List<Elixir> effects() {
+        String raw = pdc.getOrDefault(kEffects, PersistentDataType.STRING, "");
+        java.util.List<Elixir> list = new java.util.ArrayList<>();
+        for (String s : raw.split(",")) {
+            Elixir e = Elixir.byName(s);
+            if (e != null && !list.contains(e)) list.add(e);
+        }
+        return list;
+    }
+
+    public void effects(java.util.List<Elixir> list) {
+        StringBuilder sb = new StringBuilder();
+        for (Elixir e : list) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(e.name());
+        }
+        pdc.set(kEffects, PersistentDataType.STRING, sb.toString());
+    }
+
+    /** Freigeschaltete Effekt-Plätze (1 bis 4), abhängig von Elixiere-Stufe UND Gesamtstufe. */
+    public int effectSlots() {
+        int e = level(Skill.ELIXIERE), lv = totalLevel();
+        int slots = 1;
+        if (e >= 2 && lv >= 8) slots = 2;
+        if (e >= 4 && lv >= 18) slots = 3;
+        if (e >= 5 && lv >= 30) slots = 4;
+        return slots;
+    }
+
+    public static int maxArmor(int robustLevel) {
+        return 2 + 3 * robustLevel;
+    }
+
+    public int maxArmor() {
+        return maxArmor(level(Skill.ROBUSTHEIT));
+    }
+
+    /** Aktuelle Rüstungspunkte (sinken bei Treffern, regenerieren außerhalb des Kampfes). */
+    public double armor() {
+        return pdc.getOrDefault(kArmor, PersistentDataType.DOUBLE, (double) maxArmor());
+    }
+
+    public void armor(double value) {
+        pdc.set(kArmor, PersistentDataType.DOUBLE, Math.max(0, Math.min(maxArmor(), value)));
     }
 
     public int xp(Skill skill) {

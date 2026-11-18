@@ -201,6 +201,7 @@ public final class DogTextures {
             case DARK_MASK -> darkMask(b, p);
             case BRINDLE -> brindle(b, p, seed);
             case URAJIRO -> urajiro(b, p);
+            case MERLE -> merle(b, p, seed);
         };
         // Ohren
         if (p.region == Region.EAR) {
@@ -479,6 +480,32 @@ public final class DogTextures {
         }
         if (p.region == Region.TAIL && p.face == Face.FRONT) return mix(coal, silver, 0.3);
         return coal;
+    }
+
+    /** Australian Shepherd in Blue Merle: marmoriertes Grau mit schwarzen Flecken, weiße Blesse/Kragen, kupferne Abzeichen. */
+    private static int merle(Breed b, Pt p, int seed) {
+        int blue = b.base(), white = b.second(), black = b.third(), copper = 0xB4622C;
+        // weiße Abzeichen wie beim Bicolor
+        if (p.region == Region.CHEST || p.region == Region.PAW || blaze(p)
+                || p.region == Region.BELLY && p.len < 0.5 || p.mane && p.region == Region.SIDE && p.up < 0.45) return white;
+        if (p.region == Region.JAW || p.region == Region.CHIN) return white;
+        if (p.region == Region.NOSE_FRONT) return p.py == 0 ? 0x1A1414 : white;
+        if (p.region == Region.MUZZLE_TOP) return p.fy > 0.6 ? white : copper;
+        // kupferne Abzeichen: Wangen, über den Augen, Beine unten
+        if (p.region == Region.MUZZLE_SIDE) return p.up < 0.5 ? white : copper;
+        if (p.region == Region.CHEEK && p.up < 0.55) return copper;
+        if (p.region == Region.FACE) {
+            if (p.py == 1 && (p.px == 0 || p.px == p.fw - 1)) return copper;
+            if (p.fy > 0.7) return copper;
+        }
+        if (p.region == Region.LEG && p.fy > 0.55) return p.fy > 0.75 ? white : copper;
+        if (p.region == Region.TAIL && p.fy > 0.8) return white;
+        // marmorierte Grundfläche mit schwarzen Flecken unterschiedlicher Größe
+        double big = valueNoise(p.tx / 3.4, p.ty / 3.4, seed);
+        double fine = valueNoise(p.tx / 1.6, p.ty / 1.6, seed + 9);
+        if (big > 0.32 || fine > 0.62) return mix(black, blue, 0.08);
+        if (big > 0.18) return mix(blue, black, 0.55);
+        return fine < -0.45 ? mix(blue, white, 0.35) : blue;
     }
 
     private static int urajiro(Breed b, Pt p) {

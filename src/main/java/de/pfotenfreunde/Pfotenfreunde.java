@@ -41,6 +41,7 @@ public final class Pfotenfreunde extends JavaPlugin {
     private TrainingManager training;
     private Care care;
     private ContractManager contracts;
+    private de.pfotenfreunde.dog.SoulManager souls;
     private PackBuilder.Pack pack;
     private PackServer packServer;
 
@@ -56,11 +57,13 @@ public final class Pfotenfreunde extends JavaPlugin {
         training = new TrainingManager(this);
         care = new Care(this);
         contracts = new ContractManager(this);
+        souls = new de.pfotenfreunde.dog.SoulManager(this);
 
         buildPack();
 
         getServer().getPluginManager().registerEvents(new DogListener(this), this);
         getServer().getPluginManager().registerEvents(new Menu.Listen(), this);
+        getServer().getPluginManager().registerEvents(souls, this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register("hund", "Pfotenfreunde – deine Hunde", List.of("hunde", "dog", "pfotenfreunde"), new HundCommand(this)));
 
@@ -185,5 +188,9 @@ public final class Pfotenfreunde extends JavaPlugin {
 
     public ContractManager contracts() {
         return contracts;
+    }
+
+    public de.pfotenfreunde.dog.SoulManager souls() {
+        return souls;
     }
 }

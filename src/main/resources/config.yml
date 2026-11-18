@@ -27,7 +27,7 @@ ressourcenpaket:
 
   # true = Spieler ohne Paket werden gekickt.
   pflicht: false
-  nachricht: "<gradient:#FFB35C:#FF7AA8><b>Pfotenfreunde</b></gradient> <gray>braucht ein kleines Paket (≈300 KB) für die 25 Hunderassen."
+  nachricht: "<gradient:#FFB35C:#FF7AA8><b>Pfotenfreunde</b></gradient> <gray>braucht ein kleines Paket (≈300 KB) für die 28 Hunderassen."
 
   # Weitere Pakete (z. B. Rucksack-Ressourcenpaket.zip) einfach in den Ordner
   # plugins/Pfotenfreunde/zusatzpakete/ legen – sie werden mit eingebaut,
@@ -42,7 +42,8 @@ adoption:
   erster-hund-gratis: true
   # Adoptierte Hunde kommen als Welpe (wachsen in ca. 20 Minuten)
   als-welpe: true
-  max-hunde: 6
+  # 0 = unbegrenzt viele Hunde pro Spieler
+  max-hunde: 0
 
 # Was passiert, wenn jemand einen wilden STANDARD-Wolf (Taiga-Wolf) zähmt?
 #   anbieten    = Chat-Knopf "[Ja, Rasse zuweisen]" – der Spieler entscheidet selbst (Standard)

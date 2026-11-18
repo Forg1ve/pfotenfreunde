@@ -94,6 +94,15 @@ public final class Breeds {
         add(new Breed("akita", "Akita Inu", EPISCH, 1.2, 1.02, 44, 5,
                 BRINDLE, 0x2C2E33, 0xF3F3F0, 0xA3A7AE, DARK_EYE, false, 0.6, "classic",
                 talents(BEWACHEN, 3, ROBUSTHEIT, 2, GEHORSAM, 2), "Stolzer Wächter aus Japan, treu bis zum Ende."));
+        add(new Breed("sheltie", "Sheltie", SELTEN, 0.66, 1.08, 26, 3,
+                BICOLOR, 0xC5853A, 0xF7F3EA, 0x7A4A1C, BROWN_EYE, false, 0.85, "cute",
+                talents(GEHORSAM, 3, KUNSTSTUECKE, 2, BEI_FUSS, 2), "Kleiner Hütehund mit großer Mähne."));
+        add(new Breed("aussie", "Australian Shepherd", EPISCH, 0.98, 1.12, 34, 4,
+                MERLE, 0x8F98A6, 0xF5F4F0, 0x1E1F25, BLUE_EYE, false, 0.6, "classic",
+                talents(KUNSTSTUECKE, 3, APPORTIEREN, 2, BEI_FUSS, 2, ELIXIERE, 2), "Arbeitstier mit Blue-Merle-Fell und hellen Augen."));
+        add(new Breed("hollaender", "Holländischer Schäferhund", SELTEN, 1.1, 1.1, 40, 5,
+                BRINDLE, 0xB5843F, 0xCDA866, 0x2A2016, DARK_EYE, false, 0.25, "classic",
+                talents(BEWACHEN, 3, KAMPF, 2, AURA, 2), "Gestromter Allrounder, mutig und arbeitsfreudig."));
         add(new Breed("mischling", "Mischling", GEWOEHNLICH, 0.92, 1.0, 32, 4,
                 PATCHES, 0xB08758, 0xEDE3D2, 0x5A3B24, AMBER_EYE, true, 0.35, "classic",
                 talents(GEHORSAM, 2, ROBUSTHEIT, 2), "Ein bisschen von allem, ganz viel Herz."));

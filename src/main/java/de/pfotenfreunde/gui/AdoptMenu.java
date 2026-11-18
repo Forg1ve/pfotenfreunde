@@ -40,13 +40,13 @@ public final class AdoptMenu extends Menu {
             }
         }
         int owned = plugin.index().count(player.getUniqueId());
-        int max = plugin.getConfig().getInt("adoption.max-hunde", 6);
+        int max = plugin.dogs().maxDogs();
         set(49, Ui.item(Material.BOOK, "<#FFD36B>So funktioniert's",
                 "<gray>Klicke auf eine Rasse, um sie zu adoptieren.",
                 "<gray>Jede Rasse hat eigene <white>Talente</white>, Größe",
                 "<gray>und Geschwindigkeit.",
                 "",
-                "<gray>Deine Hunde: <white>" + owned + "/" + max,
+                "<gray>Deine Hunde: <white>" + owned + (max > 0 ? "/" + max : ""),
                 "<gray>Bezahlt wird mit: <white>" + currencyName()));
         set(45, Ui.item(Material.LEAD, "<#9CFF8A>Meine Hunde", "<gray>Zur Übersicht deiner Hunde"),
                 c -> new MyDogsMenu(plugin, player).open(player));
@@ -97,8 +97,8 @@ public final class AdoptMenu extends Menu {
     }
 
     private void adopt(Breed b) {
-        int max = plugin.getConfig().getInt("adoption.max-hunde", 6);
-        if (plugin.index().count(player.getUniqueId()) >= max && !player.hasPermission("pfotenfreunde.unbegrenzt")) {
+        int max = plugin.dogs().maxDogs();
+        if (!plugin.dogs().canTakeAnotherDog(player)) {
             player.sendMessage(Ui.msg("Du hast schon <white>" + max + "</white> Hunde – mehr passen nicht in dein Zuhause."));
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
             return;
@@ -106,13 +106,13 @@ public final class AdoptMenu extends Menu {
         boolean free = firstFree() || player.hasPermission("pfotenfreunde.gratis");
         int cost = free ? 0 : plugin.dogs().adoptionCost(b);
         if (cost > 0) {
-            Material cur = currency();
-            if (!player.getInventory().containsAtLeast(ItemStack.of(cur), cost)) {
-                player.sendMessage(Ui.msg("Dafür brauchst du <white>" + cost + "× " + currencyName() + "</white>."));
+            if (!plugin.dogs().takeCurrency(player, cost)) {
+                player.sendMessage(Ui.msg("Dafür brauchst du <white>" + cost + "× " + currencyName() + "</white>. "
+                        + "<dark_gray>(du hast " + plugin.dogs().countCurrency(player) + ")"));
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
                 return;
             }
-            player.getInventory().removeItem(ItemStack.of(cur, cost));
+            player.sendMessage(Ui.msg("<white>" + cost + "× " + currencyName() + "</white> bezahlt."));
         }
         player.closeInventory();
         Wolf wolf = player.getWorld().spawn(player.getLocation(), Wolf.class, w -> {

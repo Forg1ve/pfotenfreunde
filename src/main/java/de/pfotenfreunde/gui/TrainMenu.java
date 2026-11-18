@@ -16,7 +16,7 @@ import java.util.List;
 /** Übersicht aller Fähigkeiten mit Fortschritt und Start-Knopf fürs Training. */
 public final class TrainMenu extends Menu {
 
-    private static final int[] SLOTS = {10, 12, 14, 16, 28, 30, 32, 34};
+    private static final int[] SLOTS = {11, 12, 13, 14, 15, 29, 30, 31, 32, 33};
 
     private final Pfotenfreunde plugin;
     private final Player player;

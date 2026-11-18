@@ -20,6 +20,7 @@ public final class MyDogsMenu extends Menu {
 
     private final Pfotenfreunde plugin;
     private final Player player;
+    private int page;
 
     public MyDogsMenu(Pfotenfreunde plugin, Player player) {
         super(5, "<#FFB35C>🐾 Meine Hunde");
@@ -36,8 +37,19 @@ public final class MyDogsMenu extends Menu {
                     "<gray>Im <#8A5A2B>Tierheim</#8A5A2B> warten " + Breeds.all().size() + " Rassen auf dich!",
                     "", "<#9CFF8A>▶ Klicken"), c -> new AdoptMenu(plugin, player).open(player));
         }
-        for (int i = 0; i < dogs.size() && i < SLOTS.length; i++) {
-            DogIndex.Entry e = dogs.get(i);
+        int pages = Math.max(1, (dogs.size() + SLOTS.length - 1) / SLOTS.length);
+        page = Math.max(0, Math.min(page, pages - 1));
+        int offset = page * SLOTS.length;
+        if (page > 0) set(37, Ui.item(Material.ARROW, "<white>◀ Vorherige Seite", "<gray>Seite " + page + "/" + pages), c -> {
+            page--;
+            refresh();
+        });
+        if (page < pages - 1) set(43, Ui.item(Material.ARROW, "<white>Nächste Seite ▶", "<gray>Seite " + (page + 2) + "/" + pages), c -> {
+            page++;
+            refresh();
+        });
+        for (int i = 0; offset + i < dogs.size() && i < SLOTS.length; i++) {
+            DogIndex.Entry e = dogs.get(offset + i);
             Wolf wolf = plugin.dogs().loaded(e.dog);
             if (wolf != null) plugin.index().update(wolf);
             Breed b = Breeds.byId(e.breed);
@@ -72,9 +84,9 @@ public final class MyDogsMenu extends Menu {
                 plugin.dogs().call(player, e, () -> player.sendMessage(Ui.msg(Ui.esc(e.name) + " konnte nicht gefunden werden.")));
             });
         }
-        int max = plugin.getConfig().getInt("adoption.max-hunde", 6);
+        int max = plugin.dogs().maxDogs();
         set(40, Ui.item(Material.OAK_DOOR, "<#8A5A2B>Tierheim", "<gray>Neuen Hund adoptieren",
-                "<gray>Plätze: <white>" + dogs.size() + "/" + max), c -> new AdoptMenu(plugin, player).open(player));
+                "<gray>Deine Hunde: <white>" + dogs.size() + (max > 0 ? "/" + max : "")), c -> new AdoptMenu(plugin, player).open(player));
         set(36, Ui.item(Material.KNOWLEDGE_BOOK, "<#FFD36B>Hilfe",
                 "<white>Schleichen + Rechtsklick</white> <gray>auf deinen Hund: Menü",
                 "<white>Leckerli</white> <gray>= Weizen + Knochenmehl + Fleisch",

@@ -55,16 +55,35 @@ public final class DogMenu extends Menu {
         info.add("<gray>Leben: <#FF6B6B>" + (int) Math.ceil(wolf.getHealth()) + "/" + (int) DogManager.maxHealth(wolf) + " ❤");
         info.add("<gray>Trainings: <white>" + d.trainings());
         info.add("<gray>" + d.ageText());
-        info.add("<gray>Modus: <white>" + modeText(d.mode()));
+        info.add("<gray>Modus: <white>" + fullModeText(d));
+        info.add("<gray>Effekte: <white>" + (d.effects().isEmpty() ? "keine" : String.join(", ", d.effects().stream().map(e -> e.displayName).toList())));
         set(4, Ui.glow(Ui.modelItem(Material.BONE, "breed/" + b.id(), "<" + b.textColor() + "><b>" + Ui.esc(d.name()), info)));
 
         // ---------- Werte
         set(10, stat(Material.COOKED_BEEF, "Hunger", d.hunger(), "Satt durch Leckerli oder Fleisch.", "Hungrige Hunde lernen langsamer."));
-        set(12, stat(Material.POPPY, "Laune", d.mood(), "Streicheln, Bürsten, Spielen, Kunststücke.", "Gute Laune = längeres Trainingsfenster."));
-        set(14, stat(Material.SUGAR, "Energie", d.energy(), "Training kostet Energie.", "Sitzende Hunde erholen sich schneller."));
-        set(16, Ui.modelItem(Material.RED_DYE, "herz", "<#FF6B6B>Bindung",
+        set(11, stat(Material.POPPY, "Laune", d.mood(), "Streicheln, Bürsten, Spielen, Kunststücke.", "Gute Laune = längeres Trainingsfenster."));
+        set(12, stat(Material.SUGAR, "Energie", d.energy(), "Training kostet Energie.", "Sitzende Hunde erholen sich schneller."));
+        set(13, Ui.modelItem(Material.RED_DYE, "herz", "<#FF6B6B>Bindung",
                 List.of(Ui.bar(d.bond(), 100, 20, "#FF6B6B") + " <white>" + d.bond(), "",
                         "<gray>Wächst mit Pflege und Training.", "<gray>Mehr Bindung = mehr Trainings-XP.")));
+        set(14, Ui.item(Material.IRON_CHESTPLATE, "<#A9B4C2>Rüstung",
+                Ui.bar(d.armor(), Math.max(1, d.maxArmor()), 20, "#A9B4C2") + " <white>" + (int) d.armor() + "/" + d.maxArmor(),
+                "",
+                "<gray>Fängt Schaden ab und nutzt sich bei",
+                "<gray>jedem Angriff ab. Erholt sich außerhalb",
+                "<gray>des Kampfes von selbst.",
+                "<gray>Mehr Rüstung durch <#FFB36B>Robustheit</#FFB36B> (+3 pro Stufe)."));
+        int slots = d.effectSlots();
+        List<String> effLore = new ArrayList<>();
+        effLore.add("<gray>Plätze: " + Ui.stars(slots, 4) + " <white>" + d.effects().size() + "/" + slots + " belegt");
+        for (de.pfotenfreunde.dog.Elixir e : d.effects()) effLore.add(" <" + e.color + ">● " + e.displayName);
+        effLore.add("");
+        effLore.add("<gray>Mehr Plätze durch <#6FE3D2>Elixiere</#6FE3D2>-Training");
+        effLore.add("<gray>und eine höhere Gesamtstufe.");
+        effLore.add("");
+        effLore.add("<#9CFF8A>▶ Klicken");
+        set(16, Ui.glow(Ui.item(Material.BREWING_STAND, "<#6FE3D2><b>Trank-Effekte", effLore)),
+                c -> new EffectMenu(plugin, player, wolf).open(player));
 
         // ---------- Pflege
         set(19, Ui.modelItem(Material.RED_DYE, "herz", "<#FF9DE2>Streicheln", List.of("<gray>Laune +4, Bindung +1")), c -> {
@@ -92,7 +111,7 @@ public final class DogMenu extends Menu {
         set(24, skillButton(Material.CAKE, Skill.KUNSTSTUECKE, "<#FF9DE2>Kunststücke", "<gray>Lass ihn zeigen, was er kann!", ""),
                 c -> new TrickMenu(plugin, player, wolf).open(player));
         set(25, Ui.glow(Ui.item(Material.TARGET, "<#7CFF7A><b>Training",
-                "<gray>Trainiere eine der 8 Fähigkeiten",
+                "<gray>Trainiere eine der " + Skill.values().length + " Fähigkeiten",
                 "<gray>im Reaktions-Minispiel.",
                 "",
                 "<#9CFF8A>▶ Klicken")), c -> new TrainMenu(plugin, player, wolf).open(player));
@@ -110,8 +129,8 @@ public final class DogMenu extends Menu {
             refresh();
         });
         boolean canGuard = d.level(Skill.GEHORSAM) >= 1;
-        set(30, mode(canGuard ? Material.SHIELD : Material.BARRIER, "<#FF8A8A>Bewachen",
-                canGuard ? "Bewacht diesen Ort (Radius " + (6 + 2 * d.level(Skill.BEWACHEN)) + ")." : "Benötigt Gehorsam Lv1.",
+        set(30, mode(canGuard ? Material.SHIELD : Material.BARRIER, "<#FF8A8A>Ort bewachen",
+                canGuard ? "Bleibt hier und bewacht den Ort (Radius " + (6 + 2 * d.level(Skill.BEWACHEN)) + ")." : "Benötigt Gehorsam Lv1.",
                 mode == DogData.Mode.WACHE), c -> {
             if (!alive()) return;
             if (!canGuard) {
@@ -122,8 +141,47 @@ public final class DogMenu extends Menu {
             player.sendMessage(Ui.msg(Ui.esc(d.name()) + " bewacht jetzt diesen Ort. <dark_gray>(Pfeife oder Menü holt ihn zurück)"));
             refresh();
         });
+        // ---------- Zusätze, die sich mit dem Grundmodus kombinieren lassen
+        boolean canEscort = d.level(Skill.BEWACHEN) >= 1;
+        boolean escort = d.escort();
+        set(32, toggle(canEscort ? Material.IRON_SWORD : Material.BARRIER, "<#FF8A8A>Begleitschutz", escort, List.of(
+                "<gray>Kombinierbar mit <white>Bei Fuß</white>: Er folgt dir und",
+                "<gray>greift feindliche Monster in deiner Nähe an",
+                "<gray>(Radius " + (6 + 2 * d.level(Skill.BEWACHEN)) + "). Villager und Tiere lässt er in Ruhe.",
+                canEscort ? "" : "<#FF6B6B>Benötigt Bewachen Lv1.")), c -> {
+            if (!alive()) return;
+            if (!canEscort) {
+                player.sendMessage(Ui.msg("Begleitschutz gibt es ab <#FF8A8A>Bewachen Lv1</#FF8A8A>."));
+                return;
+            }
+            new DogData(wolf).escort(!escort);
+            if (escort) wolf.setTarget(null);
+            refresh();
+        });
+        int auraLevel = d.level(Skill.AURA);
+        boolean aura = d.aura();
+        set(33, toggle(auraLevel >= 1 ? Material.SCULK_SHRIEKER : Material.BARRIER, "<#B08CFF>Aura", aura, List.of(
+                "<gray>Kombinierbar mit jedem Modus: Monster wagen",
+                "<gray>sich nicht näher als <white>" + de.pfotenfreunde.dog.DogBehavior.AURA_RADIUS + " Blöcke</white> heran.",
+                "<gray>Vertreibt: <white>" + de.pfotenfreunde.dog.Hostility.tierText(Math.max(1, auraLevel)),
+                "<dark_gray>Kostet etwas Energie, solange sie aktiv ist.",
+                auraLevel >= 1 ? "" : "<#FF6B6B>Benötigt Aura Lv1 (Training).")), c -> {
+            if (!alive()) return;
+            if (auraLevel < 1) {
+                player.sendMessage(Ui.msg("Trainiere zuerst <#B08CFF>Aura</#B08CFF> auf Stufe 1."));
+                return;
+            }
+            DogData dd = new DogData(wolf);
+            if (!aura && dd.energy() < 5) {
+                player.sendMessage(Ui.msg(Ui.esc(dd.name()) + " ist zu müde für die Aura."));
+                return;
+            }
+            dd.aura(!aura);
+            wolf.getWorld().playSound(wolf.getLocation(), aura ? org.bukkit.Sound.BLOCK_SCULK_SHRIEKER_BREAK : org.bukkit.Sound.BLOCK_SCULK_SHRIEKER_SHRIEK, 0.6f, 1.4f);
+            refresh();
+        });
         boolean fetch = d.fetchEnabled();
-        set(32, Ui.item(fetch ? Material.SLIME_BALL : Material.GRAY_DYE, "<#FFD36B>Beute einsammeln: " + (fetch ? "<#7CFF7A>An" : "<#FF6B6B>Aus"),
+        set(34, Ui.item(fetch ? Material.SLIME_BALL : Material.GRAY_DYE, "<#FFD36B>Beute einsammeln: " + (fetch ? "<#7CFF7A>An" : "<#FF6B6B>Aus"),
                 "<gray>Ab <#FFD36B>Apportieren Lv1</#FFD36B> bringt er dir",
                 "<gray>herumliegende Items (z. B. Mob-Drops).",
                 "",
@@ -132,13 +190,13 @@ public final class DogMenu extends Menu {
             new DogData(wolf).fetchEnabled(!fetch);
             refresh();
         });
-        set(33, Ui.item(Material.NAME_TAG, "<white>Umbenennen", "<gray>Gib deinem Hund einen neuen Namen."), c -> {
+        set(37, Ui.item(Material.NAME_TAG, "<white>Umbenennen", "<gray>Gib deinem Hund einen neuen Namen."), c -> {
             if (!alive()) return;
             player.closeInventory();
             Dialogs.rename(plugin, player, wolf);
         });
         DyeColor collar = wolf.getCollarColor();
-        set(34, Ui.item(dye(collar), "<white>Halsband-Farbe", "<gray>Aktuell: <white>" + collar.name().toLowerCase().replace('_', ' '),
+        set(38, Ui.item(dye(collar), "<white>Halsband-Farbe", "<gray>Aktuell: <white>" + collar.name().toLowerCase().replace('_', ' '),
                 "<#9CFF8A>▶ Klicken für die nächste Farbe"), c -> {
             if (!alive()) return;
             DyeColor[] all = DyeColor.values();
@@ -196,11 +254,27 @@ public final class DogMenu extends Menu {
         return active ? Ui.glow(it) : it;
     }
 
+    private static org.bukkit.inventory.ItemStack toggle(Material m, String name, boolean on, List<String> lore) {
+        List<String> l = new ArrayList<>();
+        for (String s : lore) if (!s.isEmpty()) l.add(s);
+        l.add("");
+        l.add(on ? "<#7CFF7A>● An <dark_gray>– Klicken zum Ausschalten" : "<#FF6B6B>○ Aus <dark_gray>– Klicken zum Einschalten");
+        org.bukkit.inventory.ItemStack it = Ui.item(m, name + (on ? " <#7CFF7A>✔" : ""), l);
+        return on ? Ui.glow(it) : it;
+    }
+
+    public static String fullModeText(DogData d) {
+        StringBuilder sb = new StringBuilder(modeText(d.mode()));
+        if (d.escort() && d.mode() == DogData.Mode.FOLGEN) sb.append(" + Begleitschutz");
+        if (d.aura()) sb.append(" + Aura");
+        return sb.toString();
+    }
+
     public static String modeText(DogData.Mode mode) {
         return switch (mode) {
             case FOLGEN -> "Bei Fuß";
             case SITZ -> "Sitz";
-            case WACHE -> "Bewachen";
+            case WACHE -> "Ort bewachen";
         };
     }
 

@@ -150,6 +150,19 @@ public final class Tricks {
                 wolf.setSitting(false);
                 wolf.setVelocity(new Vector(0, 0.45, 0));
             }
+            case ELIXIERE -> {
+                wolf.setSitting(true);
+                wolf.getWorld().spawnParticle(Particle.WITCH, wolf.getLocation().add(0, wolf.getHeight(), 0), 14, 0.3, 0.3, 0.3, 0.02);
+                wolf.getWorld().playSound(wolf.getLocation(), Sound.BLOCK_BREWING_STAND_BREW, 0.6f, 1.5f);
+            }
+            case AURA -> {
+                wolf.setSitting(false);
+                for (int i = 0; i < 16; i++) {
+                    double a = Math.PI * 2 * i / 16;
+                    wolf.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, wolf.getLocation().add(Math.cos(a) * 1.2, 0.2, Math.sin(a) * 1.2), 1, 0, 0, 0, 0);
+                }
+                wolf.getWorld().playSound(wolf.getLocation(), Sound.BLOCK_SCULK_SHRIEKER_SHRIEK, 0.4f, 1.6f);
+            }
         }
     }
 }

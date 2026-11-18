@@ -244,6 +244,46 @@ public final class DogListener implements Listener {
 
     // ------------------------------------------------------------------ Kampf und Tod
 
+    /** Hunde greifen nie Villager, Tiere, Golems oder neutrale Mobs an. */
+    @EventHandler(ignoreCancelled = true)
+    public void onTarget(org.bukkit.event.entity.EntityTargetLivingEntityEvent event) {
+        if (!(event.getEntity() instanceof Wolf wolf) || !DogData.isDog(wolf)) return;
+        LivingEntity target = event.getTarget();
+        if (target == null || target instanceof Player) return;
+        if (!Hostility.isHostile(target)) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDogAttack(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Wolf wolf) || !DogData.isDog(wolf)) return;
+        Entity victim = event.getEntity();
+        if (victim instanceof Player || Hostility.isHostile(victim)) return;
+        event.setCancelled(true);
+        wolf.setTarget(null);
+    }
+
+    /** Rüstungspunkte nehmen bei jedem Angriff ab. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDogHurt(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Wolf wolf) || !DogData.isDog(wolf)) return;
+        DogData d = new DogData(wolf);
+        double before = d.armor();
+        plugin.behavior().onArmorHit(wolf);
+        if (before <= 0) return;
+        double loss = Math.max(1, Math.round(event.getDamage() / 3.0));
+        d.armor(before - loss);
+        plugin.dogs().applyArmor(wolf);
+        Player owner = DogManager.owner(wolf);
+        if (d.armor() <= 0) {
+            wolf.getWorld().playSound(wolf.getLocation(), org.bukkit.Sound.ITEM_SHIELD_BREAK, 0.8f, 1.1f);
+            if (owner != null) owner.sendActionBar(Ui.mm("<#FF8A8A>" + Ui.esc(d.name()) + "s Rüstung ist aufgebraucht!"));
+        } else if (owner != null && owner.getWorld() == wolf.getWorld()
+                && owner.getLocation().distanceSquared(wolf.getLocation()) < 32 * 32) {
+            owner.sendActionBar(Ui.mm("<#A9B4C2>🛡 " + Ui.esc(d.name()) + ": Rüstung "
+                    + Ui.bar(d.armor(), d.maxArmor(), 10, "#A9B4C2") + " <white>" + (int) d.armor() + "/" + d.maxArmor()));
+        }
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Wolf wolf) || !DogData.isDog(wolf)) return;
@@ -258,6 +298,7 @@ public final class DogListener implements Listener {
         LivingEntity dead = event.getEntity();
         if (dead instanceof Wolf wolf && DogData.isDog(wolf)) {
             DogData d = new DogData(wolf);
+            plugin.souls().onDeath(wolf);
             plugin.index().remove(wolf.getUniqueId());
             plugin.index().save();
             plugin.care().forget(wolf.getUniqueId());
@@ -308,6 +349,7 @@ public final class DogListener implements Listener {
             if (!player.isOnline()) return;
             plugin.sendPack(player);
             plugin.contracts().payoutOnJoin(player);
+            plugin.souls().giveOnJoin(player);
         }, 15L);
     }
 

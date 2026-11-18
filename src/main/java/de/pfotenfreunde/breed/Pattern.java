@@ -23,5 +23,7 @@ public enum Pattern {
     /** Gestromt: dunkle Streifen auf der Grundfarbe. */
     BRINDLE,
     /** Grundfarbe mit cremefarbener Unterseite, Wangen und Schnauze (Shiba). */
-    URAJIRO
+    URAJIRO,
+    /** Blue Merle: grau-blau marmoriert mit schwarzen Flecken, weißen und kupfernen Abzeichen (Aussie). */
+    MERLE
 }

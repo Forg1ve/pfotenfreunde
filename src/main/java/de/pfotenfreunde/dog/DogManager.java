@@ -93,6 +93,14 @@ public final class DogManager {
         // große Hunde kommen besser über Blöcke, kleine bleiben flink
         setBase(wolf, Attribute.STEP_HEIGHT, b.scale() >= 1.3 ? 1.1 : 0.6);
         if (wolf.getHealth() > maxHealth(wolf)) wolf.setHealth(maxHealth(wolf));
+        applyArmor(wolf);
+    }
+
+    /** Rüstungspunkte als Armor-Attribut (Basiswert, getragene Wolfsrüstung kommt obendrauf). */
+    public void applyArmor(Wolf wolf) {
+        DogData d = new DogData(wolf);
+        d.armor(d.armor()); // auf aktuelles Maximum begrenzen
+        setBase(wolf, Attribute.ARMOR, d.armor());
     }
 
     private static void setBase(Wolf wolf, Attribute attribute, double value) {
@@ -163,6 +171,9 @@ public final class DogManager {
             case KUNSTSTUECKE -> " <dark_gray>(neues Kunststück: " + Tricks.Trick.values()[Math.min(level, 5) - 1].displayName + ")";
             case SPUERNASE -> level == 3 ? " <dark_gray>(wittert jetzt Erze)" : level == 5 ? " <dark_gray>(wittert Diamanten!)" : "";
             case APPORTIEREN -> level == 1 ? " <dark_gray>(sammelt jetzt Beute ein)" : "";
+            case AURA -> level == 1 ? " <dark_gray>(Aura-Modus freigeschaltet)" : " <dark_gray>(vertreibt jetzt: " + Hostility.tierText(level) + ")";
+            case ELIXIERE -> level == 2 || level == 4 || level == 5 ? " <dark_gray>(neuer Effekt-Platz, sobald die Gesamtstufe reicht)" : "";
+            case ROBUSTHEIT -> " <dark_gray>(Rüstung jetzt " + DogData.maxArmor(level) + ")";
             default -> "";
         };
     }
@@ -265,5 +276,44 @@ public final class DogManager {
             case BONE -> "Knochen";
             default -> currency().name().toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
         };
+    }
+
+    /** 0 oder weniger = unbegrenzt. */
+    public int maxDogs() {
+        return plugin.getConfig().getInt("adoption.max-hunde", 0);
+    }
+
+    public boolean canTakeAnotherDog(Player player) {
+        int max = maxDogs();
+        return max <= 0 || player.hasPermission("pfotenfreunde.unbegrenzt") || index().count(player.getUniqueId()) < max;
+    }
+
+    /** Zählt die Währung (nur normale Items ohne Plugin-Markierung). */
+    public int countCurrency(Player player) {
+        int n = 0;
+        for (org.bukkit.inventory.ItemStack it : player.getInventory().getStorageContents()) {
+            if (it != null && it.getType() == currency()) n += it.getAmount();
+        }
+        return n;
+    }
+
+    /** Zieht die Währung Stück für Stück ab und schickt das Inventar neu an den Client. */
+    public boolean takeCurrency(Player player, int amount) {
+        if (amount <= 0) return true;
+        if (countCurrency(player) < amount) return false;
+        org.bukkit.inventory.PlayerInventory inv = player.getInventory();
+        org.bukkit.inventory.ItemStack[] contents = inv.getStorageContents();
+        int left = amount;
+        for (int i = 0; i < contents.length && left > 0; i++) {
+            org.bukkit.inventory.ItemStack it = contents[i];
+            if (it == null || it.getType() != currency()) continue;
+            int take = Math.min(left, it.getAmount());
+            it.setAmount(it.getAmount() - take);
+            contents[i] = it.getAmount() <= 0 ? null : it;
+            left -= take;
+        }
+        inv.setStorageContents(contents);
+        player.updateInventory();
+        return left == 0;
     }
 }

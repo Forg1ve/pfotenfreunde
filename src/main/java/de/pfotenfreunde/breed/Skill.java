@@ -33,9 +33,17 @@ public enum Skill {
             "frei: Pfote, Rolle, Sprung, Tanz, Salto.",
             "Kunststücke machen deinen Hund glücklich."),
     ROBUSTHEIT("Robustheit", "#FFB36B", Material.GOLDEN_APPLE,
-            "Mehr Lebenspunkte und schnellere Heilung.",
-            "+4 Lebenspunkte pro Stufe.",
-            "");
+            "Mehr Lebenspunkte, schnellere Heilung und",
+            "mehr Rüstungspunkte (+3 pro Stufe).",
+            "+4 Lebenspunkte pro Stufe."),
+    ELIXIERE("Elixiere", "#6FE3D2", Material.BREWING_STAND,
+            "Schaltet Trank-Effekte für deinen Hund frei.",
+            "Platz 2: Elixiere Lv2 + Hund Lv8",
+            "Platz 3: Elixiere Lv4 + Hund Lv18 · Platz 4: Lv5 + Lv30"),
+    AURA("Aura", "#B08CFF", Material.SCULK_SHRIEKER,
+            "Im Aura-Modus wagen sich Monster nicht näher",
+            "als 20 Blöcke an deinen Hund heran.",
+            "Jede Stufe vertreibt weitere Monsterarten.");
 
     public static final int MAX_LEVEL = 5;
     /** Gesamt-XP, die für Stufe 1..5 benötigt werden. */
