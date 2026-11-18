@@ -27,7 +27,7 @@ ressourcenpaket:
 
   # true = Spieler ohne Paket werden gekickt.
   pflicht: false
-  nachricht: "<gradient:#FFB35C:#FF7AA8><b>Pfotenfreunde</b></gradient> <gray>braucht ein kleines Paket (≈300 KB) für die 24 Hunderassen."
+  nachricht: "<gradient:#FFB35C:#FF7AA8><b>Pfotenfreunde</b></gradient> <gray>braucht ein kleines Paket (≈300 KB) für die 25 Hunderassen."
 
   # Weitere Pakete (z. B. Rucksack-Ressourcenpaket.zip) einfach in den Ordner
   # plugins/Pfotenfreunde/zusatzpakete/ legen – sie werden mit eingebaut,

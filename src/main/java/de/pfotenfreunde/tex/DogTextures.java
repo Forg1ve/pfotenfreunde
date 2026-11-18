@@ -421,6 +421,24 @@ public final class DogTextures {
     private static int brindle(Breed b, Pt p, int seed) {
         int base = b.base(), light = b.second(), dark = b.third();
         boolean frenchie = b.id().equals("bulldogge");
+        if (b.id().equals("akita")) {
+            // Akita: gestromt mit hellem "Urajiro" an Schnauze, Wangen, Kehle, Brust, Bauch und Beininnenseiten
+            switch (p.region) {
+                case MUZZLE_SIDE, JAW, CHIN, BELLY -> { return light; }
+                case NOSE_FRONT -> { return p.py == 0 ? dark : light; }
+                case MUZZLE_TOP -> { return p.fy > 0.5 ? light : mix(base, light, 0.35); }
+                case CHEEK -> { if (p.up < 0.5) return light; }
+                case FACE -> {
+                    if (p.fy > 0.6) return light;
+                    if (p.py == 1 && (p.px == 0 || p.px == p.fw - 1)) return light;
+                }
+                case CHEST -> { if (p.up < 0.8) return light; }
+                case LEG -> { if (p.fy > 0.65) return light; }
+                case PAW -> { return light; }
+                case TAIL -> { if (p.face == Face.FRONT) return light; }
+                default -> { }
+            }
+        }
         if (frenchie && (p.region == Region.CHEST && p.up < 0.7 || p.region == Region.BELLY && p.len < 0.5)) return light;
         if (isMuzzle(p.region)) return frenchie ? dark : mix(base, dark, 0.45);
         if (p.region == Region.EAR) return frenchie ? mix(base, 0xB07A70, 0.25) : mix(base, dark, 0.3);

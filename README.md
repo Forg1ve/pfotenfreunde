@@ -1,6 +1,6 @@
 # 🐾 Pfotenfreunde – Hunde-Plugin für Paper 26.3
 
-24 Hunderassen mit **eigenen Texturen** (erwachsen + Welpe + wütend), eigener Größe, eigenem Tempo,
+25 Hunderassen mit **eigenen Texturen** (erwachsen + Welpe + wütend), eigener Größe, eigenem Tempo,
 eigenen Talenten, Pflege-System und einem Trainings-Minispiel mit 8 Fähigkeiten.
 
 Kein Client-Mod nötig: Das Plugin baut beim Start automatisch ein Ressourcenpaket und schickt es jedem
@@ -78,12 +78,12 @@ Hunde lernen auch nebenbei: Bälle holen (Apportieren), Monster besiegen (Kampf/
 ### Rassen
 Labrador, Golden Retriever, Deutscher Schäferhund, Husky, Dackel, Beagle, Border Collie, Pudel, Dalmatiner,
 Bernhardiner, Rottweiler, Dobermann, Mops, Chihuahua, Windhund, Shiba Inu, Corgi, Französische Bulldogge,
-Deutsche Dogge, Berner Sennenhund, Jack Russell Terrier, Samojede, Boxer, Mischling.
+Deutsche Dogge, Berner Sennenhund, Jack Russell Terrier, Samojede, Boxer, Akita Inu (gestromt), Mischling.
 
 ## Admin
 - `/hund admin items [Spieler]` – Starter-Set (Leckerli, Bälle, Pfeife, Bürste)
 - `/hund admin geben <rasse> [Spieler]` – Hund schenken
-- `/hund admin rassen` – alle 24 Rassen als Schaufenster vor dir spawnen
+- `/hund admin rassen` – alle 25 Rassen als Schaufenster vor dir spawnen
 - `/hund admin max` – nächsten eigenen Hund auf alle Fähigkeiten Lv5 setzen (zum Testen)
 - Rechte: `pfotenfreunde.admin`, `pfotenfreunde.unbegrenzt` (kein Hunde-Limit), `pfotenfreunde.gratis`
 
