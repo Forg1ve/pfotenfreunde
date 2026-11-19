@@ -114,6 +114,12 @@ public final class DogListener implements Listener {
             event.setCancelled(true);
             return;
         }
+        // Im Reitmodus aufsitzen (Rechtsklick ohne Schleichen, keine Plugin-Items, kein Futter)
+        if (!player.isSneaking() && custom == null && !Tag.ITEMS_WOLF_FOOD.isTagged(hand.getType())
+                && new DogData(wolf).ride() && plugin.rides().tryMount(player, wolf)) {
+            event.setCancelled(true);
+            return;
+        }
         if (player.isSneaking() && (hand.isEmpty() || custom != null || !Tag.ITEMS_WOLF_FOOD.isTagged(hand.getType()))) {
             event.setCancelled(true);
             new DogMenu(plugin, player, wolf).open(player);
@@ -374,6 +380,7 @@ public final class DogListener implements Listener {
         for (Entity e : event.getEntities()) {
             if (!(e instanceof Wolf wolf) || !DogData.isDog(wolf)) continue;
             plugin.behavior().onLoad(wolf);
+            plugin.rides().onLoad(wolf);
             plugin.dogs().applyAttributes(wolf);
             if (wolf.getOwnerUniqueId() != null) plugin.index().update(wolf);
         }

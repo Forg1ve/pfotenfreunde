@@ -42,6 +42,7 @@ public final class Pfotenfreunde extends JavaPlugin {
     private Care care;
     private ContractManager contracts;
     private de.pfotenfreunde.dog.SoulManager souls;
+    private de.pfotenfreunde.dog.RideManager rides;
     private PackBuilder.Pack pack;
     private PackServer packServer;
 
@@ -58,16 +59,19 @@ public final class Pfotenfreunde extends JavaPlugin {
         care = new Care(this);
         contracts = new ContractManager(this);
         souls = new de.pfotenfreunde.dog.SoulManager(this);
+        rides = new de.pfotenfreunde.dog.RideManager(this);
 
         buildPack();
 
         getServer().getPluginManager().registerEvents(new DogListener(this), this);
         getServer().getPluginManager().registerEvents(new Menu.Listen(), this);
         getServer().getPluginManager().registerEvents(souls, this);
+        getServer().getPluginManager().registerEvents(rides, this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register("hund", "Pfotenfreunde – deine Hunde", List.of("hunde", "dog", "pfotenfreunde"), new HundCommand(this)));
 
         behavior.start();
+        rides.start();
         // Spieler, die bei einem Reload schon online sind
         for (Player p : Bukkit.getOnlinePlayers()) sendPack(p);
         getLogger().info("Pfotenfreunde aktiv: " + Breeds.all().size() + " Rassen, " + index.all().size() + " Hunde im Verzeichnis.");
@@ -188,6 +192,10 @@ public final class Pfotenfreunde extends JavaPlugin {
 
     public ContractManager contracts() {
         return contracts;
+    }
+
+    public de.pfotenfreunde.dog.RideManager rides() {
+        return rides;
     }
 
     public de.pfotenfreunde.dog.SoulManager souls() {

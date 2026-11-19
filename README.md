@@ -1,6 +1,6 @@
 # 🐾 Pfotenfreunde – Hunde-Plugin für Paper 26.3
 
-28 Hunderassen mit **eigenen Texturen** (erwachsen + Welpe + wütend), eigener Größe, eigenem Tempo,
+31 Hunderassen mit **eigenen Texturen** (erwachsen + Welpe + wütend), eigener Größe, eigenem Tempo,
 eigenen Talenten, Pflege-System und einem Trainings-Minispiel mit 8 Fähigkeiten.
 
 Kein Client-Mod nötig: Das Plugin baut beim Start automatisch ein Ressourcenpaket und schickt es jedem
@@ -8,7 +8,7 @@ Spieler. Läuft mit **Vanilla, Lunar Client, Badlion, Feather** – auf **Window
 
 ## Installation
 
-1. `build/libs/Pfotenfreunde-1.0.0.jar` in den `plugins`-Ordner deines Paper-26.3-Servers legen.
+1. `build/libs/Pfotenfreunde-1.1.0.jar` in den `plugins`-Ordner deines Paper-26.3-Servers legen.
 2. Server **neu starten** (kein `/reload` – die Rassen werden beim Start als Wolfsvarianten registriert).
 3. **Port 8164 (TCP) freigeben** (Router / Firewall / Hoster-Panel). Darüber lädt der Client das Ressourcenpaket.
    - Kein Port frei? `plugins/Pfotenfreunde/Pfotenfreunde-Ressourcenpaket.zip` irgendwo hochladen
@@ -28,6 +28,7 @@ Spieler. Läuft mit **Vanilla, Lunar Client, Badlion, Feather** – auf **Window
 | Apportieren | **Tennisball** werfen (Rechtsklick) – der Hund bringt ihn zurück |
 | Alle Hunde rufen | **Hundepfeife** (Schleichen + Pfeife = Sitz für alle) oder `/hund rufen` |
 | Wer gerufen wird | **Schleichen + Linksklick** (mit Pfeife oder leerer Hand in die Luft) oder `/hund rufliste` – dauerhaft pro Hund |
+| Reiten | Hund-Menü → **Reitmodus** oder `/hund reiten`, dann **Rechtsklick** auf den Hund |
 | Übersicht | `/hund` bzw. `/hund liste` |
 
 | Hund weitergeben | Hund-Menü → **📜 Besitz übertragen** → Vertrag ausstellen |
@@ -92,6 +93,13 @@ Platz 1 von Anfang an; Platz 2: Elixiere Lv2 + Hund Lv8; Platz 3: Elixiere Lv4 +
 ### Rüstung
 Jeder Hund hat Rüstungspunkte (2 + 3 × Robustheit). Jeder Treffer nutzt sie ab, 8 Sekunden nach dem letzten Kampf füllen sie sich wieder auf.
 
+### Reitmodus
+Ausgewachsene Hunde ab **Gehorsam Lv1** (`reiten.min-gehorsam`) wachsen im Reitmodus auf Reitgröße (2,3- bis 3,4-fach).
+**Rechtsklick** (ohne Schleichen, ohne Plugin-Item) zum Aufsitzen, **WASD** lenken, **Leertaste** springen,
+**Sprinten** = schneller (kostet etwas Energie), **Schleichen** = absteigen. Tempo hängt von Rasse und Bei Fuß ab,
+Reiten trainiert Bei Fuß. Weder Hund noch Reiter bekommen Fallschaden – auch nicht beim Absteigen in der Luft.
+Ausschalten über denselben Knopf: der Hund schrumpft wieder.
+
 ### Seele und Erweckungsritual
 Stirbt ein Hund, bekommt der Besitzer seine **Seele** ins Inventar (offline: beim nächsten Login). Rezept für das **Erweckungsritual**:
 Ghast-Träne oben, Goldener Apfel – Seele – Goldener Apfel in der Mitte, Knochenblock unten. Rechtsklick auf den Boden
@@ -100,13 +108,14 @@ holt den Hund mit allen Fähigkeiten, Training und Bindung zurück. Nur der Besi
 ### Rassen
 Labrador, Golden Retriever, Deutscher Schäferhund, Husky, Dackel, Beagle, Border Collie, Pudel, Dalmatiner,
 Bernhardiner, Rottweiler, Dobermann, Mops, Chihuahua, Windhund, Shiba Inu, Corgi, Französische Bulldogge,
-Deutsche Dogge, Berner Sennenhund, Jack Russell Terrier, Samojede, Boxer, Akita Inu (gestromt), Sheltie, Australian Shepherd (Blue Merle), Holländischer Schäferhund, Mischling.
+Deutsche Dogge, Berner Sennenhund, Jack Russell Terrier, Samojede, Boxer, Akita Inu (gestromt), Sheltie, Australian Shepherd (Blue Merle), Holländischer Schäferhund, Leonberger, Malinois, Kangal, Mischling.
+Im Tierheim kann man mit den Pfeilen unten zwischen den Seiten blättern.
 
 ## Admin
 - `/hund admin items [Spieler]` – Starter-Set (Leckerli, Bälle, Pfeife, Bürste)
 - `/hund admin geben <rasse> [Spieler]` – Hund schenken
-- `/hund admin rassen` – alle 28 Rassen als Schaufenster vor dir spawnen
-- `/hund admin max` – nächsten eigenen Hund auf alle Fähigkeiten Lv5 setzen (zum Testen)
+- `/hund admin rassen` – alle 31 Rassen als Schaufenster vor dir spawnen
+- `/hund admin max` – nächsten eigenen Hund auf alle Fähigkeiten Lv5 setzen und ausgewachsen machen (zum Testen)
 - Rechte: `pfotenfreunde.admin`, `pfotenfreunde.unbegrenzt` (kein Hunde-Limit), `pfotenfreunde.gratis`
 
 Einstellungen (Preise, Währung, Limits, Hunger-Tempo, Trainings-Runden …) in `plugins/Pfotenfreunde/config.yml`.

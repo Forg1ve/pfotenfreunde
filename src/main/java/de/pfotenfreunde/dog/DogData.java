@@ -22,7 +22,7 @@ public final class DogData {
     public enum Mode { FOLGEN, SITZ, WACHE }
 
     private static NamespacedKey kBreed, kName, kHunger, kMood, kEnergy, kBond, kMode, kGuard, kBorn, kFetch, kTrainings,
-            kEscort, kAura, kEffects, kArmor;
+            kEscort, kAura, kEffects, kArmor, kRide;
     private static final Map<Skill, NamespacedKey> kSkill = new EnumMap<>(Skill.class);
 
     public static void init(Plugin plugin) {
@@ -41,6 +41,7 @@ public final class DogData {
         kAura = new NamespacedKey(plugin, "aura");
         kEffects = new NamespacedKey(plugin, "effects");
         kArmor = new NamespacedKey(plugin, "armor");
+        kRide = new NamespacedKey(plugin, "ride");
         for (Skill s : Skill.values()) kSkill.put(s, new NamespacedKey(plugin, "xp_" + s.key()));
     }
 
@@ -112,6 +113,15 @@ public final class DogData {
 
     public void escort(boolean value) {
         pdc.set(kEscort, PersistentDataType.BOOLEAN, value);
+    }
+
+    /** Reitmodus (groß und reitbar). */
+    public boolean ride() {
+        return pdc.getOrDefault(kRide, PersistentDataType.BOOLEAN, false);
+    }
+
+    public void ride(boolean value) {
+        pdc.set(kRide, PersistentDataType.BOOLEAN, value);
     }
 
     /** Aura-Modus aktiv. */

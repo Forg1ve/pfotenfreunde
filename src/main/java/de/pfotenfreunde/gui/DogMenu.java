@@ -204,6 +204,19 @@ public final class DogMenu extends Menu {
             refresh();
         });
 
+        // ---------- Reitmodus
+        boolean ride = d.ride();
+        set(40, toggle(Material.SADDLE, "<#FFB35C>Reitmodus", ride, List.of(
+                "<gray>" + Ui.esc(d.name()) + " wächst auf Reitgröße und du kannst",
+                "<gray>aufsitzen: <white>Rechtsklick</white> auf ihn.",
+                "<gray>WASD lenken, Leertaste springen,",
+                "<gray>Sprinten = schneller, Schleichen = absteigen.",
+                wolf.isAdult() ? "" : "<#FF6B6B>Nur für ausgewachsene Hunde.")), c -> {
+            if (!alive()) return;
+            player.closeInventory();
+            plugin.rides().toggle(player, wolf);
+        });
+
         // ---------- Fußleiste
         set(45, Ui.item(Material.ARROW, "<gray>Meine Hunde"), c -> new MyDogsMenu(plugin, player).open(player));
         set(49, Ui.item(Material.BARRIER, "<#FF6B6B>Schließen"), c -> player.closeInventory());

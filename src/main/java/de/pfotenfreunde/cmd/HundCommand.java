@@ -73,6 +73,11 @@ public final class HundCommand implements BasicCommand {
                 player.sendMessage(Ui.msg("Ressourcenpaket wird gesendet …"));
             }
             case "stop" -> plugin.training().stop(player);
+            case "reiten" -> {
+                Wolf near = nearestOwn(player);
+                if (near == null) player.sendMessage(Ui.msg("Kein eigener Hund in der Nähe."));
+                else plugin.rides().toggle(player, near);
+            }
             case "rufliste", "ruf" -> new de.pfotenfreunde.gui.CallMenu(plugin, player).open(player);
             default -> help(sender);
         }
@@ -101,6 +106,7 @@ public final class HundCommand implements BasicCommand {
         sender.sendMessage(Ui.mm(" <#FFD36B>/hund rufliste</#FFD36B> <gray>– festlegen, welche Hunde gerufen werden"));
         sender.sendMessage(Ui.mm(" <#FFD36B>/hund pack</#FFD36B> <gray>– Ressourcenpaket neu laden"));
         sender.sendMessage(Ui.mm(" <#FFD36B>/hund stop</#FFD36B> <gray>– Training abbrechen"));
+        sender.sendMessage(Ui.mm(" <#FFB35C>/hund reiten</#FFB35C> <gray>– Reitmodus des nächsten Hundes an/aus"));
         if (sender.hasPermission("pfotenfreunde.admin")) {
             sender.sendMessage(Ui.mm(" <#FF8A8A>/hund admin items [Spieler]</#FF8A8A> <gray>– Starter-Set"));
             sender.sendMessage(Ui.mm(" <#FF8A8A>/hund admin geben <Rasse> [Spieler]</#FF8A8A> <gray>– Hund schenken"));
@@ -150,7 +156,13 @@ public final class HundCommand implements BasicCommand {
                 d.mood(100);
                 d.energy(100);
                 d.bond(100);
+                boolean warWelpe = !w.isAdult();
+                if (warWelpe) {
+                    w.setAdult();
+                    w.setAgeLock(false);
+                }
                 plugin.dogs().applyAttributes(w);
+                if (warWelpe) sender.sendMessage(Ui.msg(Ui.esc(d.name()) + " ist jetzt ausgewachsen."));
                 plugin.dogs().updateName(w);
                 plugin.index().update(w);
                 sender.sendMessage(Ui.msg(Ui.esc(d.name()) + " ist jetzt ein Meisterhund (alle Fähigkeiten Lv5)."));
@@ -182,7 +194,7 @@ public final class HundCommand implements BasicCommand {
         List<String> out = new ArrayList<>();
         CommandSender sender = source.getSender();
         if (args.length <= 1) {
-            out.addAll(List.of("tierheim", "liste", "menu", "rufen", "rufliste", "pack", "stop", "hilfe"));
+            out.addAll(List.of("tierheim", "liste", "menu", "rufen", "rufliste", "reiten", "pack", "stop", "hilfe"));
             if (sender.hasPermission("pfotenfreunde.admin")) out.add("admin");
         } else if (args[0].equalsIgnoreCase("admin") && sender.hasPermission("pfotenfreunde.admin")) {
             if (args.length == 2) out.addAll(List.of("items", "geben", "max", "rassen"));

@@ -413,8 +413,8 @@ public final class DogTextures {
             case CHEST -> { return boxer && p.up < 0.75 ? light : mix(fawn, light, 0.4); }
             case BELLY -> { return boxer ? light : mix(fawn, light, 0.5); }
             case PAW -> { return boxer ? light : fawn; }
-            case SPINE -> { return b.id().equals("mops") ? mix(fawn, black, 0.3) : fawn; }
-            case TAIL -> { return fawn; }
+            case SPINE -> { return b.id().equals("mops") ? mix(fawn, black, 0.3) : b.id().equals("leonberger") ? mix(fawn, black, 0.28) : fawn; }
+            case TAIL -> { return b.id().equals("leonberger") ? mix(fawn, black, 0.2) : fawn; }
             default -> { return fawn; }
         }
     }

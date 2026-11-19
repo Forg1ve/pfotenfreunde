@@ -27,7 +27,7 @@ ressourcenpaket:
 
   # true = Spieler ohne Paket werden gekickt.
   pflicht: false
-  nachricht: "<gradient:#FFB35C:#FF7AA8><b>Pfotenfreunde</b></gradient> <gray>braucht ein kleines Paket (≈300 KB) für die 28 Hunderassen."
+  nachricht: "<gradient:#FFB35C:#FF7AA8><b>Pfotenfreunde</b></gradient> <gray>braucht ein kleines Paket (≈300 KB) für die 31 Hunderassen."
 
   # Weitere Pakete (z. B. Rucksack-Ressourcenpaket.zip) einfach in den Ordner
   # plugins/Pfotenfreunde/zusatzpakete/ legen – sie werden mit eingebaut,
@@ -75,6 +75,11 @@ beruhigen:
 vertraege:
   # Höchstpreis (in der Adoptions-Währung), den man in einem Hundevertrag verlangen kann. 0 = nur kostenlose Verträge.
   max-preis: 256
+
+# Reitmodus: der Hund wächst auf Reitgröße und man kann ihn reiten
+reiten:
+  # Ab welcher Gehorsam-Stufe der Reitmodus geht
+  min-gehorsam: 1
 
 training:
   runden: 5

@@ -169,7 +169,7 @@ public final class DogBehavior {
                     guard(wolf, d);
                     continue;
                 }
-                if (wolf.isSitting()) continue;
+                if (wolf.isSitting() || !wolf.getPassengers().isEmpty()) continue; // geritten: nicht selbst laufen
                 if (d.escort() && escort(wolf, d, player)) continue;
                 fetch(wolf, d, player);
             }

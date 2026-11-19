@@ -20,6 +20,8 @@ public final class AdoptMenu extends Menu {
 
     private final Pfotenfreunde plugin;
     private final Player player;
+    private static final int PER_PAGE = 28;
+    private int page;
 
     public AdoptMenu(Pfotenfreunde plugin, Player player) {
         super(6, "<#8A5A2B>🏠 Tierheim <dark_gray>– wähle deinen Hund");
@@ -31,10 +33,22 @@ public final class AdoptMenu extends Menu {
     protected void build() {
         frame(Material.BROWN_STAINED_GLASS_PANE, null);
         List<Breed> breeds = Breeds.all();
-        int i = 0;
+        int pages = Math.max(1, (breeds.size() + PER_PAGE - 1) / PER_PAGE);
+        page = Math.max(0, Math.min(page, pages - 1));
+        int i = page * PER_PAGE;
+        if (page > 0) set(48, Ui.item(Material.ARROW, "<white>◀ Vorherige Seite", "<gray>Seite " + page + "/" + pages), c -> {
+            page--;
+            refresh();
+        });
+        if (page < pages - 1) set(50, Ui.item(Material.ARROW, "<white>Nächste Seite ▶",
+                "<gray>Seite " + (page + 2) + "/" + pages,
+                "<gray>Noch <white>" + (breeds.size() - (page + 1) * PER_PAGE) + "</white> weitere Rassen"), c -> {
+            page++;
+            refresh();
+        });
         for (int row = 1; row <= 4; row++) {
             for (int col = 1; col <= 7; col++) {
-                if (i >= breeds.size()) break;
+                if (i >= breeds.size() || i >= (page + 1) * PER_PAGE) break;
                 Breed b = breeds.get(i++);
                 set(row * 9 + col, icon(b), c -> adopt(b));
             }
@@ -46,6 +60,7 @@ public final class AdoptMenu extends Menu {
                 "<gray>Jede Rasse hat eigene <white>Talente</white>, Größe",
                 "<gray>und Geschwindigkeit.",
                 "",
+                "<gray>Rassen: <white>" + breeds.size() + (pages > 1 ? "</white> <dark_gray>· Seite " + (page + 1) + "/" + pages : ""),
                 "<gray>Deine Hunde: <white>" + owned + (max > 0 ? "/" + max : ""),
                 "<gray>Bezahlt wird mit: <white>" + currencyName()));
         set(45, Ui.item(Material.LEAD, "<#9CFF8A>Meine Hunde", "<gray>Zur Übersicht deiner Hunde"),

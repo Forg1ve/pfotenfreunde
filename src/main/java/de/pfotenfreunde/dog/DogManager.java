@@ -85,13 +85,13 @@ public final class DogManager {
     public void applyAttributes(Wolf wolf) {
         DogData d = new DogData(wolf);
         Breed b = d.breed();
-        setBase(wolf, Attribute.SCALE, b.scale());
+        setBase(wolf, Attribute.SCALE, d.ride() && wolf.isAdult() ? RideManager.rideScale(b) : b.scale());
         setBase(wolf, Attribute.MAX_HEALTH, b.health() + 4 * d.level(Skill.ROBUSTHEIT));
         setBase(wolf, Attribute.MOVEMENT_SPEED, 0.3 * b.speed() * (1 + 0.06 * d.level(Skill.BEI_FUSS)));
         setBase(wolf, Attribute.ATTACK_DAMAGE, b.damage() + d.level(Skill.KAMPF));
         setBase(wolf, Attribute.ATTACK_KNOCKBACK, d.level(Skill.KAMPF) >= 4 ? 0.8 : 0.0);
         // große Hunde kommen besser über Blöcke, kleine bleiben flink
-        setBase(wolf, Attribute.STEP_HEIGHT, b.scale() >= 1.3 ? 1.1 : 0.6);
+        setBase(wolf, Attribute.STEP_HEIGHT, d.ride() ? 1.6 : b.scale() >= 1.3 ? 1.1 : 0.6);
         if (wolf.getHealth() > maxHealth(wolf)) wolf.setHealth(maxHealth(wolf));
         applyArmor(wolf);
     }

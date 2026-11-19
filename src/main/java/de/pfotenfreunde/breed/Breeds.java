@@ -103,6 +103,15 @@ public final class Breeds {
         add(new Breed("hollaender", "Holländischer Schäferhund", SELTEN, 1.1, 1.1, 40, 5,
                 BRINDLE, 0xB5843F, 0xCDA866, 0x2A2016, DARK_EYE, false, 0.25, "classic",
                 talents(BEWACHEN, 3, KAMPF, 2, AURA, 2), "Gestromter Allrounder, mutig und arbeitsfreudig."));
+        add(new Breed("leonberger", "Leonberger", EPISCH, 1.42, 0.95, 50, 5,
+                DARK_MASK, 0xC48A3E, 0xDDB373, 0x1E1915, BROWN_EYE, true, 0.85, "big",
+                talents(ROBUSTHEIT, 3, BEWACHEN, 2, KUNSTSTUECKE, 2), "Sanfter Löwe mit gewaltiger Mähne."));
+        add(new Breed("malinois", "Malinois", EPISCH, 1.06, 1.2, 38, 6,
+                DARK_MASK, 0xC48A4A, 0xDCA868, 0x1A1511, BROWN_EYE, true, 0.08, "classic",
+                talents(KAMPF, 3, BEWACHEN, 3, GEHORSAM, 2), "Belgischer Diensthund, blitzschnell und unermüdlich."));
+        add(new Breed("kangal", "Kangal", EPISCH, 1.45, 1.0, 54, 7,
+                DARK_MASK, 0xD8C096, 0xE9DABB, 0x1C1917, BROWN_EYE, true, 0.25, "big",
+                talents(BEWACHEN, 3, ROBUSTHEIT, 3, AURA, 2), "Anatolischer Herdenschutzhund, selbst Wölfe weichen ihm aus."));
         add(new Breed("mischling", "Mischling", GEWOEHNLICH, 0.92, 1.0, 32, 4,
                 PATCHES, 0xB08758, 0xEDE3D2, 0x5A3B24, AMBER_EYE, true, 0.35, "classic",
                 talents(GEHORSAM, 2, ROBUSTHEIT, 2), "Ein bisschen von allem, ganz viel Herz."));
