@@ -118,7 +118,7 @@ public final class DogMenu extends Menu {
 
         // ---------- Modi
         DogData.Mode mode = d.mode();
-        set(28, mode(Material.LEAD, "<#9CFF8A>Bei Fuß", "Folgt dir überallhin.", mode == DogData.Mode.FOLGEN), c -> {
+        set(28, mode(Material.LEAD, "<#9CFF8A>Folgen", "Folgt dir überallhin.", mode == DogData.Mode.FOLGEN), c -> {
             if (!alive()) return;
             plugin.behavior().setMode(wolf, DogData.Mode.FOLGEN);
             refresh();
@@ -142,10 +142,28 @@ public final class DogMenu extends Menu {
             refresh();
         });
         // ---------- Zusätze, die sich mit dem Grundmodus kombinieren lassen
+        boolean canHeel = d.level(Skill.BEI_FUSS) >= 1;
+        boolean heel = d.heel();
+        set(31, toggle(canHeel ? Material.LEATHER_BOOTS : Material.BARRIER, "<#9CFF8A>Bei Fuß", heel, List.of(
+                "<gray>Bleibt ganz dicht an deiner Seite",
+                "<gray>und läuft nicht mehr herum.",
+                "<gray>Schaltet automatisch auf <white>Folgen</white>.",
+                "<dark_gray>Ball holen und Begleitschutz gehen trotzdem.",
+                canHeel ? "" : "<#FF6B6B>Benötigt Bei Fuß Lv1 (Training).")), c -> {
+            if (!alive()) return;
+            if (!canHeel) {
+                player.sendMessage(Ui.msg("Trainiere zuerst <#9CFF8A>Bei Fuß</#9CFF8A> auf Stufe 1."));
+                return;
+            }
+            new DogData(wolf).heel(!heel);
+            if (!heel && new DogData(wolf).mode() != DogData.Mode.FOLGEN) plugin.behavior().setMode(wolf, DogData.Mode.FOLGEN);
+            if (heel) wolf.getPathfinder().stopPathfinding();
+            refresh();
+        });
         boolean canEscort = d.level(Skill.BEWACHEN) >= 1;
         boolean escort = d.escort();
         set(32, toggle(canEscort ? Material.IRON_SWORD : Material.BARRIER, "<#FF8A8A>Begleitschutz", escort, List.of(
-                "<gray>Kombinierbar mit <white>Bei Fuß</white>: Er folgt dir und",
+                "<gray>Kombinierbar mit <white>Folgen</white>: Er folgt dir und",
                 "<gray>greift feindliche Monster in deiner Nähe an",
                 "<gray>(Radius " + (6 + 2 * d.level(Skill.BEWACHEN)) + "). Villager und Tiere lässt er in Ruhe.",
                 canEscort ? "" : "<#FF6B6B>Benötigt Bewachen Lv1.")), c -> {
@@ -278,6 +296,7 @@ public final class DogMenu extends Menu {
 
     public static String fullModeText(DogData d) {
         StringBuilder sb = new StringBuilder(modeText(d.mode()));
+        if (d.heel() && d.mode() == DogData.Mode.FOLGEN) sb.append(" + Bei Fuß");
         if (d.escort() && d.mode() == DogData.Mode.FOLGEN) sb.append(" + Begleitschutz");
         if (d.aura()) sb.append(" + Aura");
         return sb.toString();
@@ -285,7 +304,7 @@ public final class DogMenu extends Menu {
 
     public static String modeText(DogData.Mode mode) {
         return switch (mode) {
-            case FOLGEN -> "Bei Fuß";
+            case FOLGEN -> "Folgen";
             case SITZ -> "Sitz";
             case WACHE -> "Ort bewachen";
         };

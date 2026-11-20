@@ -8,7 +8,7 @@ Spieler. Läuft mit **Vanilla, Lunar Client, Badlion, Feather** – auf **Window
 
 ## Installation
 
-1. `build/libs/Pfotenfreunde-1.1.0.jar` in den `plugins`-Ordner deines Paper-26.3-Servers legen.
+1. `build/libs/Pfotenfreunde-1.1.1.jar` in den `plugins`-Ordner deines Paper-26.3-Servers legen.
 2. Server **neu starten** (kein `/reload` – die Rassen werden beim Start als Wolfsvarianten registriert).
 3. **Port 8164 (TCP) freigeben** (Router / Firewall / Hoster-Panel). Darüber lädt der Client das Ressourcenpaket.
    - Kein Port frei? `plugins/Pfotenfreunde/Pfotenfreunde-Ressourcenpaket.zip` irgendwo hochladen
@@ -70,7 +70,7 @@ Hunde lernen auch nebenbei: Bälle holen (Apportieren), Monster besiegen (Kampf/
 | Fähigkeit | Wirkung |
 |---|---|
 | Gehorsam | Grundlage – andere Fähigkeiten max. Gehorsam+2. Lv1: Bewachen, Lv2: Pfeife ruft über jede Entfernung |
-| Bei Fuß | +6 % Laufgeschwindigkeit pro Stufe |
+| Bei Fuß | +6 % Laufgeschwindigkeit pro Stufe; ab Lv1 Zusatz „Bei Fuß“: bleibt dicht neben dir |
 | Apportieren | Ball holen; ab Lv1 sammelt er herumliegende Beute für dich ein |
 | Bewachen | Ort bewachen oder Begleitschutz: greift feindliche Monster an (Radius 6 + 2/Stufe) |
 | Kampf | +1 Schaden pro Stufe, ab Lv4 Rückstoß |
@@ -81,8 +81,8 @@ Hunde lernen auch nebenbei: Bälle holen (Apportieren), Monster besiegen (Kampf/
 | Aura | Aura-Modus: Monster bleiben 20 Blöcke fern; jede Stufe wirkt auf mehr Arten |
 
 ### Modi kombinieren
-Grundmodus: **Bei Fuß**, **Sitz** oder **Ort bewachen**. Dazu lassen sich Zusätze einschalten:
-**Begleitschutz** (mit Bei Fuß; greift Monster rund um dich an, ab Bewachen Lv1) und **Aura** (mit jedem Modus, ab Aura Lv1, kostet etwas Energie – `aura.energie-pro-minute`).
+Grundmodus: **Folgen**, **Sitz** oder **Ort bewachen**. Dazu lassen sich Zusätze einschalten:
+**Bei Fuß** (ab Bei Fuß Lv1; bleibt ganz dicht an deiner Seite statt herumzulaufen), **Begleitschutz** (mit Folgen; greift Monster rund um dich an, ab Bewachen Lv1) und **Aura** (mit jedem Modus, ab Aura Lv1, kostet etwas Energie – `aura.energie-pro-minute`).
 Hunde greifen grundsätzlich nur feindliche Monster an – nie Villager, Tiere, Golems oder friedliche/neutrale Mobs.
 
 ### Trank-Effekte

@@ -28,12 +28,15 @@ public final class Dialogs {
     private Dialogs() {
     }
 
+    /** Maximale Namenslänge (lang genug für "Holländischer Schäferhund"). */
+    public static final int NAME_MAX = 32;
+
     public static void rename(Pfotenfreunde plugin, Player player, Wolf wolf) {
         DogData d = new DogData(wolf);
         Dialog dialog = Dialog.create(f -> f.empty()
                 .base(DialogBase.builder(Ui.mm("<gradient:#FFB35C:#FF7AA8><b>Wie soll dein Hund heißen?"))
-                        .body(List.of(DialogBody.plainMessage(Ui.mm("<gray>" + d.breed().name() + " · max. 20 Zeichen"))))
-                        .inputs(List.of(DialogInput.text("name", Ui.mm("Name")).initial(d.name()).maxLength(20).width(220).build()))
+                        .body(List.of(DialogBody.plainMessage(Ui.mm("<gray>" + d.breed().name() + " · max. " + NAME_MAX + " Zeichen"))))
+                        .inputs(List.of(DialogInput.text("name", Ui.mm("Name")).initial(d.name().length() > NAME_MAX ? d.name().substring(0, NAME_MAX) : d.name()).maxLength(NAME_MAX).width(220).build()))
                         .canCloseWithEscape(true)
                         .build())
                 .type(DialogType.confirmation(
@@ -50,7 +53,7 @@ public final class Dialogs {
         if (!wolf.isValid()) return;
         String name = raw == null ? "" : raw.strip().replaceAll("[^\\p{L}\\p{N} _\\-'.!]", "");
         if (name.isEmpty()) return;
-        if (name.length() > 20) name = name.substring(0, 20);
+        if (name.length() > NAME_MAX) name = name.substring(0, NAME_MAX);
         DogData d = new DogData(wolf);
         d.name(name);
         plugin.dogs().updateName(wolf);

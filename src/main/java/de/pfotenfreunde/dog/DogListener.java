@@ -279,14 +279,14 @@ public final class DogListener implements Listener {
             return;
         }
         if (target == null || target instanceof Player) return;
-        if (!Hostility.isHostile(target)) event.setCancelled(true);
+        if (!Hostility.isHostile(target) && !plugin.behavior().isRetaliationTarget(wolf, target)) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDogAttack(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Wolf wolf) || !DogData.isDog(wolf)) return;
         Entity victim = event.getEntity();
-        if (victim instanceof Player || Hostility.isHostile(victim)) return;
+        if (victim instanceof Player || Hostility.isHostile(victim) || plugin.behavior().isRetaliationTarget(wolf, victim)) return;
         event.setCancelled(true);
         wolf.setTarget(null);
     }
@@ -295,6 +295,10 @@ public final class DogListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDogHurt(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Wolf wolf) || !DogData.isDog(wolf)) return;
+        // Von einem Mob angegriffen (auch per Pfeil/Feuerball) → zurückbeißen
+        Entity damager = event.getDamager();
+        if (damager instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof LivingEntity shooter) damager = shooter;
+        if (damager instanceof LivingEntity attacker && !(attacker instanceof Player)) plugin.behavior().retaliate(wolf, attacker);
         DogData d = new DogData(wolf);
         double before = d.armor();
         plugin.behavior().onArmorHit(wolf);

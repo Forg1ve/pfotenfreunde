@@ -171,6 +171,7 @@ public final class DogBehavior {
                 }
                 if (wolf.isSitting() || !wolf.getPassengers().isEmpty()) continue; // geritten: nicht selbst laufen
                 if (d.escort() && escort(wolf, d, player)) continue;
+                if (d.heel() && d.mode() == DogData.Mode.FOLGEN && heel(wolf, d, player)) continue;
                 fetch(wolf, d, player);
             }
         }
@@ -263,7 +264,7 @@ public final class DogBehavior {
             return;
         }
         LivingEntity target = wolf.getTarget();
-        if (target != null && (target.isDead() || target.getLocation().distance(home) > radius + 4)) {
+        if (target != null && (target.isDead() || target.getLocation().distance(home) > radius + 4 + (isRetaliationTarget(wolf, target) ? 8 : 0))) {
             wolf.setTarget(null);
             target = null;
         }
@@ -292,12 +293,85 @@ public final class DogBehavior {
     // ------------------------------------------------------------------ Begleitschutz
 
     /** Bewachen im Bei-Fuß-Modus: verteidigt die Umgebung des Besitzers. @return true, wenn gerade gekämpft wird */
+    /**
+     * "Bei Fuß": Der Hund läuft dicht rechts neben/hinter dem Besitzer und streunt nicht herum.
+     * Gibt false zurück, wenn er gerade etwas anderes tun darf (Ball holen, kämpfen).
+     */
+    private boolean heel(Wolf wolf, DogData d, Player owner) {
+        if (d.level(Skill.BEI_FUSS) < 1) {
+            d.heel(false);
+            return false;
+        }
+        if (fetches.containsKey(wolf.getUniqueId()) || wolf.getTarget() != null) return false;
+        if (wolf.getWorld() != owner.getWorld() || owner.isFlying() || owner.isGliding() || owner.isInsideVehicle()) return false;
+        Location o = owner.getLocation();
+        Vector fwd = o.getDirection().setY(0);
+        if (fwd.lengthSquared() < 1e-4) fwd = new Vector(0, 0, 1);
+        fwd.normalize();
+        Vector right = new Vector(-fwd.getZ(), 0, fwd.getX());
+        double side = 0.9 + wolf.getWidth() / 2;
+        Location spot = o.clone().add(right.multiply(side)).subtract(fwd.multiply(0.4));
+        double dist = wolf.getLocation().distance(o);
+        if (dist > 14) {
+            // zu weit weg (z. B. durch Teleport/Elytra) – direkt neben dich holen
+            if (spot.getBlock().isPassable() && spot.clone().add(0, 1, 0).getBlock().isPassable()) wolf.teleport(spot.setDirection(fwd));
+            else wolf.teleport(o);
+            return true;
+        }
+        double spotDist = wolf.getLocation().distance(spot);
+        if (spotDist > 1.1) {
+            double speed = 1.25 + 0.08 * d.level(Skill.BEI_FUSS) + (spotDist > 5 ? 0.35 : 0);
+            wolf.getPathfinder().moveTo(spot, speed);
+        } else {
+            wolf.getPathfinder().stopPathfinding();
+            wolf.lookAt(o.clone().add(fwd.multiply(4)).add(0, 1, 0));
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------ Gegenwehr
+
+    private record Retaliation(UUID attacker, long until) {
+    }
+
+    /** Wer den Hund zuletzt angegriffen hat – gegen den darf er sich wehren (auch wenn es kein "Monster" ist). */
+    private final Map<UUID, Retaliation> retaliations = new java.util.HashMap<>();
+
+    /** Der Hund wurde von einem Mob angegriffen: zurückbeißen. */
+    public void retaliate(Wolf wolf, LivingEntity attacker) {
+        if (attacker == null || attacker.isDead() || attacker instanceof Player || attacker == wolf) return;
+        if (attacker instanceof org.bukkit.entity.Creeper || attacker instanceof org.bukkit.entity.AbstractVillager) return;
+        if (attacker instanceof org.bukkit.entity.Tameable t && t.isTamed() && t.getOwnerUniqueId() != null
+                && t.getOwnerUniqueId().equals(wolf.getOwnerUniqueId())) return; // eigene Tiere nicht
+        if (plugin.training().isTraining(wolf) || !wolf.getPassengers().isEmpty()) return;
+        retaliations.put(wolf.getUniqueId(), new Retaliation(attacker.getUniqueId(), System.currentTimeMillis() + 30_000L));
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!wolf.isValid() || attacker.isDead()) return;
+            LivingEntity current = wolf.getTarget();
+            if (current != null && !current.isDead() && current != attacker) return; // kämpft schon
+            if (wolf.isSitting()) wolf.setSitting(false);
+            wolf.setTarget(attacker);
+            wolf.getWorld().playSound(wolf.getLocation(), Sound.ENTITY_WOLF_GROWL, 1f, 1.1f);
+        });
+    }
+
+    public boolean isRetaliationTarget(Wolf wolf, Entity target) {
+        Retaliation r = retaliations.get(wolf.getUniqueId());
+        if (r == null || target == null) return false;
+        if (System.currentTimeMillis() > r.until() || target.isDead() && r.attacker().equals(target.getUniqueId())) {
+            retaliations.remove(wolf.getUniqueId());
+            return false;
+        }
+        return r.attacker().equals(target.getUniqueId());
+    }
+
     private boolean escort(Wolf wolf, DogData d, Player owner) {
         if (wolf.getWorld() != owner.getWorld()) return false;
         int radius = 6 + 2 * d.level(Skill.BEWACHEN);
         LivingEntity target = wolf.getTarget();
         if (target != null) {
             boolean tooFar = target.getLocation().distanceSquared(owner.getLocation()) > (radius + 6) * (radius + 6);
+            if (isRetaliationTarget(wolf, target)) return true; // wehrt sich gerade
             if (target.isDead() || tooFar || !Hostility.isHostile(target) && !(target instanceof Player)) {
                 wolf.setTarget(null);
                 return false;

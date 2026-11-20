@@ -22,7 +22,7 @@ public final class DogData {
     public enum Mode { FOLGEN, SITZ, WACHE }
 
     private static NamespacedKey kBreed, kName, kHunger, kMood, kEnergy, kBond, kMode, kGuard, kBorn, kFetch, kTrainings,
-            kEscort, kAura, kEffects, kArmor, kRide;
+            kEscort, kAura, kEffects, kArmor, kRide, kHeel;
     private static final Map<Skill, NamespacedKey> kSkill = new EnumMap<>(Skill.class);
 
     public static void init(Plugin plugin) {
@@ -38,6 +38,7 @@ public final class DogData {
         kFetch = new NamespacedKey(plugin, "fetch");
         kTrainings = new NamespacedKey(plugin, "trainings");
         kEscort = new NamespacedKey(plugin, "escort");
+        kHeel = new NamespacedKey(plugin, "heel");
         kAura = new NamespacedKey(plugin, "aura");
         kEffects = new NamespacedKey(plugin, "effects");
         kArmor = new NamespacedKey(plugin, "armor");
@@ -107,6 +108,15 @@ public final class DogData {
     }
 
     /** Begleitschutz: greift beim Folgen Monster rund um den Besitzer an. */
+    /** "Bei Fuß": bleibt eng an der Seite des Besitzers (Zusatz zu "Folgen"). */
+    public boolean heel() {
+        return pdc.getOrDefault(kHeel, PersistentDataType.BOOLEAN, false);
+    }
+
+    public void heel(boolean value) {
+        pdc.set(kHeel, PersistentDataType.BOOLEAN, value);
+    }
+
     public boolean escort() {
         return pdc.getOrDefault(kEscort, PersistentDataType.BOOLEAN, false);
     }
