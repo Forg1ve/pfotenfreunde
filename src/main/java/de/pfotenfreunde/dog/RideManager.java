@@ -173,6 +173,8 @@ public final class RideManager implements Listener {
         boolean sprint = in.isSprint() && f > 0;
         if (sprint) speed *= 1.55;
         if (d.energy() <= 0) speed *= 0.5;
+        boolean water = wolf.isInWater() || wolf.isInLava();
+        if (water) speed *= 0.72; // schwimmt etwas langsamer
 
         if (move.lengthSquared() > 0.0001) {
             move.normalize().multiply(speed);
@@ -182,7 +184,9 @@ public final class RideManager implements Listener {
             vel.setX(vel.getX() * 0.55);
             vel.setZ(vel.getZ() * 0.55);
         }
-        if (in.isJump() && wolf.isOnGround()) {
+        if (water) {
+            swim(wolf, vel, in, move.lengthSquared() > 0.0001, tick);
+        } else if (in.isJump() && wolf.isOnGround()) {
             vel.setY(0.78);
             wolf.getWorld().playSound(wolf.getLocation(), Sound.ENTITY_WOLF_AMBIENT, 0.6f, 0.7f);
         }
@@ -197,6 +201,49 @@ public final class RideManager implements Listener {
             if (sprint) d.energy(d.energy() - 1);
             plugin.dogs().addXp(wolf, Skill.BEI_FUSS, 1, true);
         }
+    }
+
+    /**
+     * Schwimmen: Der Hund treibt so, dass Kopf und Reiter über Wasser bleiben.
+     * Leertaste = kräftiger Schub nach oben (z. B. um ans Ufer zu klettern).
+     */
+    private void swim(Wolf wolf, Vector vel, Input in, boolean moving, int tick) {
+        double h = wolf.getHeight();
+        Location probe = wolf.getLocation();
+        // Wie tief steckt der Hund im Wasser? Ziel: Wasserlinie bei ~55 % der Körperhöhe
+        boolean deep = isLiquid(probe.clone().add(0, h * 0.55, 0));
+        boolean shallow = isLiquid(probe.clone().add(0, h * 0.35, 0));
+        double vy = vel.getY();
+        if (in.isJump()) {
+            // Ufer erklimmen: wenn vorne fester Boden ist, ordentlich Schwung
+            boolean shore = false;
+            Vector dir = vel.clone().setY(0);
+            if (moving && dir.lengthSquared() > 1e-4) {
+                Location ahead = probe.clone().add(dir.normalize().multiply(wolf.getWidth() / 2 + 0.6));
+                shore = !ahead.getBlock().isPassable() && ahead.clone().add(0, 1, 0).getBlock().isPassable();
+            }
+            vy = shore ? 0.55 : Math.max(vy, 0.22);
+        } else if (deep) {
+            vy = Math.min(vy + 0.09, 0.16);     // auftreiben
+        } else if (shallow) {
+            vy = Math.max(-0.02, vy * 0.5);     // an der Oberfläche halten
+        } else {
+            vy = Math.min(vy, 0) * 0.6;         // kaum im Wasser: sanft absinken lassen
+        }
+        vel.setY(vy);
+        wolf.setFallDistance(0);
+        if (moving && tick % 4 == 0) {
+            Location c = probe.clone().add(0, h * 0.55, 0);
+            wolf.getWorld().spawnParticle(Particle.SPLASH, c, 6, wolf.getWidth() / 2, 0.05, wolf.getWidth() / 2, 0.05);
+            if (tick % 16 == 0) wolf.getWorld().playSound(c, Sound.ENTITY_PLAYER_SWIM, 0.35f, 0.7f);
+        }
+    }
+
+    private static boolean isLiquid(Location l) {
+        org.bukkit.block.Block b = l.getBlock();
+        if (b.getType() == org.bukkit.Material.WATER || b.getType() == org.bukkit.Material.LAVA
+                || b.getType() == org.bukkit.Material.BUBBLE_COLUMN) return true;
+        return b.getBlockData() instanceof org.bukkit.block.data.Waterlogged w && w.isWaterlogged();
     }
 
     @EventHandler
