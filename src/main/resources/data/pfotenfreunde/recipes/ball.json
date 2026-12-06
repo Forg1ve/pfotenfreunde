@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "SWS",
+    " S "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:slime_ball"
+    },
+    "W": [
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:lime_wool"
+      },
+      {
+        "item": "minecraft:yellow_wool"
+      }
+    ]
+  },
+  "result": {
+    "item": "pfotenfreunde:ball",
+    "count": 2
+  }
+}

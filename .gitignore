@@ -1,0 +1,23 @@
+# Build
+build/
+.gradle/
+*.class
+out/
+
+# Dev- und Testserver
+run/
+run-data/
+testserver/
+build_setup.log
+
+# Forge-MDK-Beilagen
+CREDITS.txt
+LICENSE.txt
+README.txt
+changelog.txt
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store

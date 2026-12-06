@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:wheat"
+    },
+    {
+      "item": "minecraft:bone_meal"
+    },
+    {
+      "tag": "pfotenfreunde:dog_meat"
+    }
+  ],
+  "result": {
+    "item": "pfotenfreunde:leckerli",
+    "count": 4
+  }
+}
