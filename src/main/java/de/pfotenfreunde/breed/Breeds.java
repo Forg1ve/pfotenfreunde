@@ -112,6 +112,9 @@ public final class Breeds {
         add(new Breed("kangal", "Kangal", EPISCH, 1.45, 1.0, 54, 7,
                 DARK_MASK, 0xD8C096, 0xE9DABB, 0x1C1917, BROWN_EYE, true, 0.25, "big",
                 talents(BEWACHEN, 3, ROBUSTHEIT, 3, AURA, 2), "Anatolischer Herdenschutzhund, selbst Wölfe weichen ihm aus."));
+        add(new Breed("greyhound", "Greyhound", EPISCH, 1.08, 1.32, 30, 4,
+                BICOLOR, 0x2B2A2E, 0xF2F0EC, 0x18181A, DARK_EYE, false, 0.0, "classic",
+                talents(APPORTIEREN, 3, BEI_FUSS, 2), "Sprinter von der Rennbahn, schlank und blitzschnell."));
         add(new Breed("mischling", "Mischling", GEWOEHNLICH, 0.92, 1.0, 32, 4,
                 PATCHES, 0xB08758, 0xEDE3D2, 0x5A3B24, AMBER_EYE, true, 0.35, "classic",
                 talents(GEHORSAM, 2, ROBUSTHEIT, 2), "Ein bisschen von allem, ganz viel Herz."));

@@ -2,7 +2,7 @@
 
 Forge-Version von Pfotenfreunde für Minecraft 1.20.1 (Forge 47.x), z. B. für das Modpack MC Eternal 2.
 
-- 31 Hunderassen mit eigenen Texturen, Tierheim, Pflege, Training, Elixiere, Aura
+- 32 Hunderassen mit eigenen Texturen, Tierheim, Pflege, Training, Elixiere, Aura
 - Reiten mit Schwimmen (Wasser überqueren), kein Fallschaden
 - Seelen-Ritual, Verträge, Rufliste (Schleichen + Linksklick)
 
