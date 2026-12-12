@@ -2,7 +2,7 @@ name: Pfotenfreunde
 version: '${version}'
 main: de.pfotenfreunde.Pfotenfreunde
 bootstrapper: de.pfotenfreunde.PfotenBootstrap
-description: 31 Hunderassen mit eigenen Texturen, Pflege und Training.
+description: 32 Hunderassen mit eigenen Texturen, Pflege und Training.
 api-version: '26.3'
 authors: [Pfotenfreunde]
 permissions:

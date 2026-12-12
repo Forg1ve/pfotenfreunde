@@ -1,6 +1,6 @@
 # 🐾 Pfotenfreunde – Hunde-Plugin für Paper 26.3
 
-31 Hunderassen mit **eigenen Texturen** (erwachsen + Welpe + wütend), eigener Größe, eigenem Tempo,
+32 Hunderassen mit **eigenen Texturen** (erwachsen + Welpe + wütend), eigener Größe, eigenem Tempo,
 eigenen Talenten, Pflege-System und einem Trainings-Minispiel mit 8 Fähigkeiten.
 
 Kein Client-Mod nötig: Das Plugin baut beim Start automatisch ein Ressourcenpaket und schickt es jedem
@@ -108,13 +108,13 @@ holt den Hund mit allen Fähigkeiten, Training und Bindung zurück. Nur der Besi
 ### Rassen
 Labrador, Golden Retriever, Deutscher Schäferhund, Husky, Dackel, Beagle, Border Collie, Pudel, Dalmatiner,
 Bernhardiner, Rottweiler, Dobermann, Mops, Chihuahua, Windhund, Shiba Inu, Corgi, Französische Bulldogge,
-Deutsche Dogge, Berner Sennenhund, Jack Russell Terrier, Samojede, Boxer, Akita Inu (gestromt), Sheltie, Australian Shepherd (Blue Merle), Holländischer Schäferhund, Leonberger, Malinois, Kangal, Mischling.
+Deutsche Dogge, Berner Sennenhund, Jack Russell Terrier, Samojede, Boxer, Akita Inu (gestromt), Sheltie, Australian Shepherd (Blue Merle), Holländischer Schäferhund, Leonberger, Malinois, Kangal, Greyhound, Mischling.
 Im Tierheim kann man mit den Pfeilen unten zwischen den Seiten blättern.
 
 ## Admin
 - `/hund admin items [Spieler]` – Starter-Set (Leckerli, Bälle, Pfeife, Bürste)
 - `/hund admin geben <rasse> [Spieler]` – Hund schenken
-- `/hund admin rassen` – alle 31 Rassen als Schaufenster vor dir spawnen
+- `/hund admin rassen` – alle 32 Rassen als Schaufenster vor dir spawnen
 - `/hund admin max` – nächsten eigenen Hund auf alle Fähigkeiten Lv5 setzen und ausgewachsen machen (zum Testen)
 - Rechte: `pfotenfreunde.admin`, `pfotenfreunde.unbegrenzt` (kein Hunde-Limit), `pfotenfreunde.gratis`
 
