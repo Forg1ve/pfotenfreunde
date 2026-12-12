@@ -119,7 +119,10 @@ public final class Care {
     // ------------------------------------------------------------------ Beruhigen
 
     public static boolean isAngryAtPlayer(DogEntity dog) {
-        return dog.getTarget() instanceof Player || dog.isAngry();
+        if (dog.getTarget() instanceof Player) return true;
+        // nur Wut auf Spieler zählt – kämpft der Hund gegen ein Monster, wird ein Leckerli normal gefüttert
+        java.util.UUID t = dog.isAngry() ? dog.getPersistentAngerTarget() : null;
+        return t != null && dog.level().getPlayerByUUID(t) != null;
     }
 
     public static boolean mayCalmAsVictim(DogEntity dog, Player player) {

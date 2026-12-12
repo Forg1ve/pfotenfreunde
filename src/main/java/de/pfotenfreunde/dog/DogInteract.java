@@ -14,7 +14,34 @@ import net.minecraft.world.item.ItemStack;
 /** Rechtsklick eines Spielers auf einen Hund. */
 public final class DogInteract {
 
+    /** Merkt sich pro Thread (Client/Server), dass ein Klick schon im Forge-Ereignis behandelt wurde. */
+    private static final ThreadLocal<Object[]> HANDLED = new ThreadLocal<>();
+
     private DogInteract() {
+    }
+
+    public static void markHandled(DogEntity dog, Player player) {
+        HANDLED.set(new Object[]{dog, player, dog.level().getGameTime()});
+    }
+
+    /** true = dieser Klick wurde bereits im Ereignis behandelt (und nichts davon soll doppelt passieren). */
+    public static boolean takeHandled(DogEntity dog, Player player) {
+        Object[] h = HANDLED.get();
+        HANDLED.remove();
+        return h != null && h[0] == dog && h[1] == player && (long) h[2] == dog.level().getGameTime();
+    }
+
+    /** Items, mit denen Vanilla bzw. andere Mods etwas am Hund machen (Leine, Namensschild, Halsband färben …). */
+    private static boolean vanillaUse(ItemStack held) {
+        return held.getItem() instanceof net.minecraft.world.item.DyeItem || held.is(net.minecraft.world.item.Items.LEAD)
+                || held.is(net.minecraft.world.item.Items.NAME_TAG) || held.getItem() instanceof net.minecraft.world.item.SpawnEggItem
+                || held.is(net.minecraft.world.item.Items.BONE) || held.getItem() instanceof net.minecraft.world.item.ArmorItem
+                || held.is(net.minecraft.world.item.Items.SADDLE);
+    }
+
+    /** Rechtsklick ohne Item (bzw. mit einem beliebigen anderen Item) schaltet Sitz um. */
+    private static boolean togglesSit(DogEntity dog, ItemStack held, boolean food, boolean custom) {
+        return !custom && !food && (held.isEmpty() || !vanillaUse(held));
     }
 
     private static boolean ours(ItemStack stack) {
@@ -33,7 +60,7 @@ public final class DogInteract {
 
         if (dog.level().isClientSide) {
             // Client: nur grob vorhersagen, damit keine falsche Sitz-Animation entsteht
-            if (custom || owner && (player.isShiftKeyDown() || dog.isRideMode() && !food && !held.is(net.minecraft.tags.ItemTags.WOOL))) {
+            if (custom || owner && (player.isShiftKeyDown() && !food || togglesSit(dog, held, food, custom))) {
                 return InteractionResult.SUCCESS;
             }
             return null;
@@ -94,6 +121,13 @@ public final class DogInteract {
         if (player.isShiftKeyDown() && (held.isEmpty() || custom || !food)) {
             new DogMenu(sp, dog).open();
             return InteractionResult.CONSUME;
+        }
+        // Sitz umschalten machen wir selbst – Mods wie Domestication Innovation ersetzen den Vanilla-Weg sonst
+        if (!player.isShiftKeyDown() && togglesSit(dog, held, food, custom)) {
+            boolean sit = !dog.isOrderedToSit();
+            DogBrain.setMode(dog, sit ? DogData.Mode.SITZ : DogData.Mode.FOLGEN);
+            Ui.bar(sp, sit ? "<#7FD1FF>" + Ui.esc(dog.data().name()) + " sitzt." : "<#9CFF8A>" + Ui.esc(dog.data().name()) + " folgt dir.");
+            return InteractionResult.SUCCESS;
         }
         if (food) {
             Care.feedMeat(dog, held.getItem().getFoodProperties() == null ? 3 : Math.max(1, held.getItem().getFoodProperties().getNutrition() / 2 + 1));

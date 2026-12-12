@@ -21,3 +21,6 @@ changelog.txt
 *.iml
 .vscode/
 .DS_Store
+
+# Fremd-Mods nur für Kompatibilitätstests
+compat-mods/

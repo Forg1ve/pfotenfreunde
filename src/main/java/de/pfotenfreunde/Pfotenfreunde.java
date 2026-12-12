@@ -66,6 +66,7 @@ public final class Pfotenfreunde {
         bus.addListener(this::attributes);
         bus.addListener(this::setup);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, Config.SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
     }
 
     private void attributes(EntityAttributeCreationEvent event) {

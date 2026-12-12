@@ -132,6 +132,22 @@ public final class Events {
         Souls.use(p, stack, at);
     }
 
+    /**
+     * Rechtsklick auf einen Hund – mit höchster Priorität, damit andere Mods (z. B. Quark "Pat the Dogs"
+     * bei Schleichen + Rechtsklick) den Klick nicht vorher abfangen.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void interactDog(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getTarget() instanceof DogEntity dog) || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        InteractionResult r = de.pfotenfreunde.dog.DogInteract.interact(dog, event.getEntity(), event.getHand());
+        if (r != null) {
+            event.setCanceled(true);
+            event.setCancellationResult(r);
+        } else {
+            de.pfotenfreunde.dog.DogInteract.markHandled(dog, event.getEntity());
+        }
+    }
+
     /** Taste F während des Trainings = Leckerli geben. */
     @SubscribeEvent
     public static void swapHands(LivingSwapItemsEvent.Hands event) {

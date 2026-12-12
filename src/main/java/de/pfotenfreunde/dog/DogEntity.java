@@ -233,17 +233,8 @@ public class DogEntity extends Wolf implements PlayerRideableJumping {
         List<Goal> follow = new ArrayList<>();
         for (WrappedGoal g : goalSelector.getAvailableGoals()) if (g.getGoal() instanceof FollowOwnerGoal) follow.add(g.getGoal());
         for (Goal g : follow) goalSelector.removeGoal(g);
-        goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0D, 10.0F, 2.0F, false) {
-            @Override
-            public boolean canUse() {
-                return followAllowed() && super.canUse();
-            }
-
-            @Override
-            public boolean canContinueToUse() {
-                return followAllowed() && super.canContinueToUse();
-            }
-        });
+        // eigene Klasse: Mods wie Domestication Innovation schalten FollowOwnerGoal per Mixin ab
+        goalSelector.addGoal(6, new DogFollowGoal(this, 1.0D, 10.0F, 2.0F));
     }
 
     public boolean followAllowed() {
@@ -311,8 +302,11 @@ public class DogEntity extends Wolf implements PlayerRideableJumping {
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        InteractionResult r = DogInteract.interact(this, player, hand);
-        if (r != null) return r;
+        // Normalerweise schon im Forge-Ereignis erledigt (vor anderen Mods wie Quark); nur als Rückfall hier
+        if (!DogInteract.takeHandled(this, player)) {
+            InteractionResult r = DogInteract.interact(this, player, hand);
+            if (r != null) return r;
+        }
         return super.mobInteract(player, hand);
     }
 
