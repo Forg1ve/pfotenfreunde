@@ -1,10 +1,14 @@
 """
 Pfotenfreunde – Hundemodelle in Blender bauen und für die Forge-Mod exportieren.
 
-In Blender ausführen (Scripting-Tab oder über MCP):
-    exec(open(r"C:/Users/alial/Desktop/Pfotenfreunde-Forge/tools/blender/dog_shapes.py", encoding="utf-8").read())
+In Blender ausführen (Scripting-Tab oder über MCP, Pfad anpassen):
+    exec(open("<repo>/tools/blender/dog_shapes.py", encoding="utf-8").read(), {"__file__": "<repo>/tools/blender/dog_shapes.py"})
     build_all()        # alle Rassen als Würfel-Modelle in einem Raster aufbauen
     export_all()       # JSON-Modelle nach src/main/resources/assets/pfotenfreunde/dogmodels/ schreiben
+
+Oder im Hintergrund (aus tools/blender):
+    blender -b --factory-startup --python dog_shapes.py -- export            # bauen + exportieren
+    blender -b --factory-startup --python dog_shapes.py -- previews <ordner> # bauen + texturierte Vorschauen
 
 Einheiten: 1 Blender-Einheit = 1 Minecraft-Modellpixel (1/16 Block). Boden bei z = 0, Kopf zeigt nach -Y.
 Jeder Hund besteht aus Knochen (Empties) und daran hängenden Würfeln. Würfel tragen ein "kind"
@@ -15,7 +19,8 @@ import json
 import math
 import os
 
-OUT_DIR = r"C:/Users/alial/Desktop/Pfotenfreunde-Forge/src/main/resources/assets/pfotenfreunde/dogmodels"
+_HERE = os.path.dirname(os.path.abspath(globals().get("__file__") or os.path.join(os.getcwd(), "dog_shapes.py")))
+OUT_DIR = os.path.normpath(os.path.join(_HERE, "..", "..", "src", "main", "resources", "assets", "pfotenfreunde", "dogmodels"))
 COLL = "Pfotenfreunde-Hunde"
 
 # ------------------------------------------------------------------ Parameter
@@ -30,27 +35,35 @@ BASE = dict(
     ear="floppy", ear_w=3, ear_h=4,
     tail="otter", tail_len=7, tail_w=2, tail_rot=-50,
     ruff=0, jowls=False, poodle=False, fluff=0.0, leg_fluff=0.0,
+    # Rassemerkmale (Überarbeitung 1.3): Schnauzenform, Stirnabsatz, Nasenkuppe, Sprunggelenk, Brustfell
+    muzzle="normal",   # normal | pointed (keilförmig, Spitze schmaler) | broad (breit, Lefzen)
+    stop=1,            # 1 = Augenbrauenwülste über den Augen (deutlicher Stop), 0 = flacher Übergang
+    nose=True,         # Nasenkuppe als eigener Würfel (feuchter Nasenspiegel)
+    hock=0,            # Hinterbein: Mittelfuß steht um so viele Pixel hinter dem Unterschenkel (Winkelung)
+    bib=0,             # Vorbrust mit Brustfell (zusätzliches Volumen vorn an der Brust)
+    ear_flare=12,      # Hängeohren: Abstand vom Kopf nach unten hin (Grad)
 )
 
 ARCHETYPES = {
     "retriever": dict(),
     "shepherd": dict(leg=8, hind=7, slope=1, chest_len=5, rear_len=8, head_len=5, snout_len=5, snout_w=3,
                      ear="erect", ear_w=2, ear_h=4, tail="bushy", tail_len=8, tail_w=3, tail_rot=-72, neck_h=5,
-                     neck_lean=32),
+                     neck_lean=32, muzzle="pointed", hock=1, bib=1),
     "spitz": dict(leg=7, chest_w=7, chest_h=7, rear_len=6, head_w=6, head_h=5, snout_len=3, snout_w=3,
-                  ear="erect", ear_w=2, ear_h=3, tail="curl", tail_w=3, ruff=1, fluff=0.3),
+                  ear="erect", ear_w=2, ear_h=3, tail="curl", tail_w=3, ruff=1, fluff=0.3, muzzle="pointed", bib=1),
     "lowrider": dict(leg=3, chest_w=6, chest_h=6, chest_len=6, rear_w=6, rear_len=9, neck_h=4, neck_len=3,
                      head_w=5, head_h=5, snout_len=5, snout_h=3, ear="floppy", ear_w=3, ear_h=5,
                      tail="thin", tail_len=7, tail_rot=-25, neck_lean=36),
     "sighthound": dict(leg=11, hind=11, leg_w=2, chest_w=6, chest_h=8, chest_len=6, deep=3, rear_w=5, rear_len=7,
                        tuck=3, slope=0, neck_w=3, neck_h=6, neck_len=3, neck_lean=24, head_w=4, head_h=4, head_len=5,
-                       snout_w=2, snout_h=2, snout_len=5, ear="rose", tail="thin", tail_len=10, tail_rot=-70),
+                       snout_w=2, snout_h=2, snout_len=5, ear="rose", tail="thin", tail_len=10, tail_rot=-70,
+                       stop=0, hock=1),
     "molosser": dict(leg=8, leg_w=3, chest_w=9, chest_h=8, chest_len=6, deep=1, rear_w=8, rear_len=7,
                      neck_w=6, neck_h=5, neck_len=4, neck_lean=30, head_w=8, head_h=7, head_len=6, snout_w=5, snout_h=4,
                      snout_len=3, ear="floppy", ear_w=3, ear_h=4, tail="otter", tail_len=8, tail_w=3, tail_rot=-75,
-                     jowls=True),
+                     jowls=True, muzzle="broad", bib=1),
     "collie": dict(leg=8, chest_len=5, rear_len=7, snout_len=4, snout_w=2, ear="tipped", ear_w=2, ear_h=3,
-                   tail="bushy", tail_len=8, tail_w=3, tail_rot=-70, ruff=1, fluff=0.25),
+                   tail="bushy", tail_len=8, tail_w=3, tail_rot=-70, ruff=1, fluff=0.25, muzzle="pointed", stop=0),
     "toy": dict(leg=6, leg_w=2, chest_w=5, chest_h=5, chest_len=4, rear_w=5, rear_len=5, neck_w=3, neck_h=3,
                 neck_len=2, neck_lean=20, head_w=6, head_h=5, head_len=5, snout_w=2, snout_h=2, snout_len=2, snout_z=0,
                 ear="huge", ear_w=3, ear_h=4, tail="flag", tail_len=5, tail_w=1, tail_rot=40),
@@ -62,7 +75,7 @@ ARCHETYPES = {
                     ear_h=2, tail="flag", tail_len=4, tail_w=2, tail_rot=60),
     "sleek": dict(leg=10, hind=10, chest_w=6, chest_h=7, chest_len=6, deep=1, rear_w=5, rear_len=7, tuck=1,
                   neck_w=3, neck_h=6, neck_len=3, head_w=5, head_h=4, head_len=5, snout_w=3, snout_h=3, snout_len=5,
-                  ear="erect", ear_w=2, ear_h=4, tail="thin", tail_len=8, tail_rot=-40),
+                  ear="erect", ear_w=2, ear_h=4, tail="thin", tail_len=8, tail_rot=-40, muzzle="pointed", hock=1),
 }
 
 # Rasse -> (Archetyp, eigene Anpassungen)
@@ -70,7 +83,7 @@ BREEDS = {
     "labrador": ("retriever", dict(tail_w=3)),
     "golden": ("retriever", dict(tail="feather", fluff=0.25, ear_h=4)),
     "schaeferhund": ("shepherd", dict()),
-    "husky": ("spitz", dict(leg=8, ruff=1, fluff=0.2)),
+    "husky": ("spitz", dict(leg=8, ruff=1, fluff=0.2, tail="sickle", tail_len=7, tail_rot=20)),
     "dackel": ("lowrider", dict()),
     "beagle": ("retriever", dict(leg=6, chest_w=6, rear_w=6, chest_len=4, rear_len=6, ear_h=5, ear_w=3,
                                  tail="flag", tail_len=6, tail_rot=50, head_w=5, snout_len=4)),
@@ -78,10 +91,10 @@ BREEDS = {
     "pudel": ("sleek", dict(leg=9, hind=9, deep=0, tuck=0, chest_w=6, chest_h=6, poodle=True, ear="floppy",
                             ear_w=3, ear_h=5, tail="pom", snout_len=5, snout_w=2, snout_h=2)),
     "dalmatiner": ("retriever", dict(leg=9, chest_w=6, rear_w=6, deep=1, tuck=1, ear_h=3, ear_w=3,
-                                     tail="thin", tail_len=9, tail_rot=-35)),
+                                     tail="thin", tail_len=9, tail_rot=-35, hock=1)),
     "bernhardiner": ("molosser", dict(fluff=0.3, ear_h=5)),
     "rottweiler": ("molosser", dict(leg=8, chest_w=8, rear_w=7, head_w=7, head_h=6, snout_len=3, snout_w=4,
-                                    ear="folded", ear_w=2, ear_h=2, jowls=False, tail="stub")),
+                                    ear="folded", ear_w=2, ear_h=2, jowls=False, tail="stub", hock=1)),
     "dobermann": ("sleek", dict(ear_h=5)),
     "mops": ("flatface", dict()),
     "chihuahua": ("toy", dict()),
@@ -98,9 +111,10 @@ BREEDS = {
     "jackrussell": ("terrier", dict()),
     "samojede": ("spitz", dict(leg=8, fluff=0.55, ruff=2, leg_fluff=0.3)),
     "boxer": ("retriever", dict(leg=8, chest_w=7, deep=1, tuck=1, rear_w=6, head_w=6, head_h=6, head_len=4,
-                                snout_w=4, snout_h=3, snout_len=2, ear="folded", ear_w=2, ear_h=2, tail="stub")),
+                                snout_w=4, snout_h=3, snout_len=2, ear="folded", ear_w=2, ear_h=2, tail="stub",
+                                muzzle="broad", jowls=True)),
     "akita": ("spitz", dict(leg=8, chest_w=8, rear_w=7, head_w=7, head_h=6, snout_w=4, snout_len=3, ear_w=2,
-                            ear_h=3, tail_w=4, fluff=0.3)),
+                            ear_h=3, tail_w=4, fluff=0.3, muzzle="broad")),
     "sheltie": ("collie", dict(leg=7, ruff=2, fluff=0.35, snout_len=4)),
     "aussie": ("collie", dict(ear="folded", ear_w=2, ear_h=2, tail="stub", ruff=1, fluff=0.3)),
     "hollaender": ("shepherd", dict(ear_h=4, tail="thin", tail_w=2, tail_len=8, tail_rot=-60)),
@@ -132,6 +146,8 @@ KIND_COLORS = {
     "BODY": (0.80, 0.58, 0.36, 1), "LEG": (0.70, 0.50, 0.30, 1), "TAIL": (0.60, 0.42, 0.25, 1),
     "COLLAR": (0.85, 0.1, 0.1, 1), "NECK": (0.78, 0.55, 0.34, 1), "JAW": (0.50, 0.32, 0.20, 1),
     "UPPER_LEG": (0.74, 0.53, 0.32, 1), "PAW": (0.35, 0.25, 0.18, 1),
+    "BRISKET": (0.86, 0.66, 0.44, 1), "THROAT": (0.88, 0.70, 0.50, 1), "BROW": (0.70, 0.48, 0.28, 1),
+    "NOSE": (0.08, 0.06, 0.06, 1),
 }
 
 
@@ -170,7 +186,8 @@ class Builder:
         e.rotation_euler = [math.radians(a) for a in rot]
         return e
 
-    def cube(self, bone, kind, x0, y0, z0, w, d, h, inflate=0.0, len_from=0.0, len_to=1.0, front_leg=False, mane=False):
+    def cube(self, bone, kind, x0, y0, z0, w, d, h, inflate=0.0, len_from=0.0, len_to=1.0, front_leg=False, mane=False,
+             inner=False):
         """Würfel in Knochen-Koordinaten: (x0, y0, z0) = Ecke mit kleinstem x/y/z, Größe w (x) × d (y) × h (z)."""
         bpy.ops.mesh.primitive_cube_add(size=1)
         c = bpy.context.active_object
@@ -188,6 +205,7 @@ class Builder:
         c["pf_len"] = [float(len_from), float(len_to)]
         c["pf_front_leg"] = bool(front_leg)
         c["pf_mane"] = bool(mane)
+        c["pf_inner"] = bool(inner)   # Ohr-Innenseite zeigt nach vorn (Steh-/Kippohren)
         c.data.materials.append(material(kind))
         return c
 
@@ -235,6 +253,11 @@ def build_dog(breed, origin=(0, 0, 0)):
     total = cl + rl
     bc("BODY", -cw / 2, y_front, chest_bot, cw, cl, ch, inflate=fl, len_from=0.0, len_to=cl / total, mane=True)
     bc("BODY", -rw / 2, y_mid, rear_bot, rw, rl, rear_top - rear_bot, inflate=fl, len_from=cl / total, len_to=1.0)
+    # Vorbrust: Brustbein steht vor, damit Brust und Hals rund ineinander übergehen (kein Kopf "auf dem Block")
+    pw = max(2, cw - 2)
+    pz0 = chest_bot + max(1, round(ch * 0.3))
+    pz1 = chest_top - 1
+    bc("BRISKET", -pw / 2, y_front - 1, pz0, pw, 2, max(1, pz1 - pz0), inflate=fl + 0.2 * p["bib"], mane=True)
     if p["ruff"]:
         # Brustfell (Halskrause sitzt zusätzlich am Hals)
         r = p["ruff"]
@@ -249,6 +272,10 @@ def build_dog(breed, origin=(0, 0, 0)):
     neck = b.bone("neck", body, (0 - hx, y_front + 1.5 - hy, chest_top - 3 - hz), (lean, 0, 0))
     b.cube(neck, "NECK", -base_w / 2, -(nd + 1) / 2, -1, base_w, nd + 1, 3, inflate=fl * 0.6)
     b.cube(neck, "NECK", -nw / 2, -nd / 2, 1, nw, nd, nh, inflate=fl * 0.6)
+    # Kehle unten voller (läuft in die Vorbrust), Nacken unten flach in den Widerrist
+    tw_ = max(2, nw - 1)
+    b.cube(neck, "THROAT", -tw_ / 2, -nd / 2 - 1, -1, tw_, 1, max(2, round(nh * 0.55)) + 1, inflate=fl * 0.6)
+    b.cube(neck, "NECK", -tw_ / 2, nd / 2, -1, tw_, 1, max(2, round(nh * 0.4)) + 1, inflate=fl * 0.6)
     ruff_top = nh - 1.5
     if p["ruff"]:
         r = p["ruff"]
@@ -266,16 +293,37 @@ def build_dog(breed, origin=(0, 0, 0)):
     b.cube(head, "HEAD", -hw / 2, hy0, -1, hw, hl, hh)
     sw, sh, sl = p["snout_w"], p["snout_h"], p["snout_len"]
     sz = -1 + p["snout_z"]
-    if sh >= 3 and sl >= 3:
-        # Oberschnauze + etwas schmalerer, kürzerer Unterkiefer
-        b.cube(head, "SNOUT", -sw / 2, hy0 - sl, sz + 1, sw, sl, sh - 1)
-        jw = max(1, sw - 1)
-        b.cube(head, "JAW", -jw / 2, hy0 - sl + 1, sz, jw, sl - 1, 1)
+    two = sh >= 3 and sl >= 3            # Oberschnauze + Unterkiefer
+    up_h = sh - 1 if two else sh
+    up_z = sz + 1 if two else sz
+    snout_top = up_z + up_h
+    front = hy0 - sl
+    tip_w = sw
+    if p["muzzle"] == "pointed" and sl >= 3 and sw >= 3:
+        # keilförmige Schnauze: das vorderste Stück ist schmaler und etwas flacher
+        b.cube(head, "SNOUT", -sw / 2, front + 1, up_z, sw, sl - 1, up_h)
+        tip_w = sw - 1
+        b.cube(head, "SNOUT", -tip_w / 2, front, up_z, tip_w, 1, up_h, inflate=-0.15)
     else:
-        b.cube(head, "SNOUT", -sw / 2, hy0 - sl, sz, sw, sl, sh)
+        b.cube(head, "SNOUT", -sw / 2, front, up_z, sw, sl, up_h)
+    if two:
+        jw = max(1, sw - 1)
+        b.cube(head, "JAW", -jw / 2, front + 1, sz, jw, sl - 1, 1)
     if p["jowls"]:
         for sx in (-1, 1):
-            b.cube(head, "SNOUT", sx * (sw / 2) - (1 if sx < 0 else 0), hy0 - sl + 1, -2 + p["snout_z"], 1, sl - 1, 2)
+            b.cube(head, "SNOUT", sx * (sw / 2) - (1 if sx < 0 else 0), front + 1, -2 + p["snout_z"], 1, sl - 1, 2)
+    if p["nose"]:
+        # Nasenkuppe: sitzt vorn oben auf der Schnauze und steht ein wenig vor
+        nsw = max(1, min(tip_w, sw - 1 if sw >= 3 else sw))
+        b.cube(head, "NOSE", -nsw / 2, front - 0.3, snout_top - 0.85, nsw, 1, 1)
+    if p["stop"]:
+        # Augenbrauenwülste direkt über der Augenzeile (die Augen liegen in der Reihe über der Schnauze)
+        ez = snout_top
+        if ez + 2 <= hh - 1:
+            inset = 1 if hw >= 8 else 0
+            for sx in (-1, 1):
+                x0 = -hw / 2 + inset if sx < 0 else hw / 2 - inset - 2
+                b.cube(head, "BROW", x0, hy0 - 0.5, ez + 1, 2, 1, 1)
     if p["poodle"]:
         b.cube(head, "HEAD", -(hw - 2) / 2, hy0 + 1, hh - 1, hw - 2, hl - 2, 2, inflate=0.4)
     ears(b, head, p, hy0)
@@ -296,11 +344,21 @@ def build_dog(breed, origin=(0, 0, 0)):
             b.cube(bone, "LEG", -lw / 2, -lw / 2, -leg + 1, lw, lw, 2, inflate=0.7, front_leg=True)
     for name, sx in (("right_hind_leg", -1), ("left_hind_leg", 1)):
         bone = b.bone(name, None, (sx * bx, hip_y, hind))
-        b.cube(bone, "LEG", -hwid / 2, -hwid / 2, -hind + 1, hwid, hwid, hind - 1, inflate=lf)
+        hk = p["hock"] if hind >= 6 else 0
+        if hk:
+            # Winkelung: Unterschenkel unter der Hüfte, Mittelfuß (unter dem Sprunggelenk) steht weiter hinten
+            split = round(hind * 0.42)
+            n = hind - 1
+            b.cube(bone, "LEG", -hwid / 2, -hwid / 2, -hind + split, hwid, hwid, hind - split, inflate=lf,
+                   len_from=0.0, len_to=(hind - split) / n)
+            b.cube(bone, "LEG", -hwid / 2, -hwid / 2 + hk, -hind + 1, hwid, hwid, split, inflate=lf,
+                   len_from=(n - split) / n, len_to=1.0)
+        else:
+            b.cube(bone, "LEG", -hwid / 2, -hwid / 2, -hind + 1, hwid, hwid, hind - 1, inflate=lf)
         if hind >= 5:
             th = max(2, round(hind * 0.4))
             b.cube(bone, "UPPER_LEG", -(hwid + 1) / 2, -hwid / 2 - 0.5, -th, hwid + 1, hwid + 2, th + 1, inflate=lf)
-        b.cube(bone, "PAW", -hwid / 2, -hwid / 2 - 1, -hind, hwid, hwid + 1, 1, inflate=0.1 + lf)
+        b.cube(bone, "PAW", -hwid / 2, -hwid / 2 - 1 + hk, -hind, hwid, hwid + 1, 1, inflate=0.1 + lf)
         if p["poodle"]:
             b.cube(bone, "LEG", -hwid / 2, -hwid / 2, -hind + 1, hwid, hwid, 2, inflate=0.7)
 
@@ -316,22 +374,27 @@ def ears(b, head, p, hy0):
     for sx in (-1, 1):
         side = "right" if sx < 0 else "left"
         if t == "floppy":
-            x0 = sx * hw / 2 - (1 if sx < 0 else 0)
-            b.cube(head, "EAR", x0, ey + 0.5, hh - 1 - eh, 1, ew, eh)
+            # Hängeohr: Ansatz knickt über die Schädelkante, Behang hängt leicht abstehend, Spitze abgerundet
+            ear = b.bone(f"{side}_ear", head, (sx * hw / 2, ey + 0.5, hh - 1), (0, -sx * p["ear_flare"], 0))
+            x0 = -1 if sx < 0 else 0
+            b.cube(ear, "EAR", -1, 0, -0.5, 2, ew, 1)
+            b.cube(ear, "EAR", x0, 0, -(eh - 1), 1, ew, eh - 1)
+            if ew >= 2:
+                b.cube(ear, "EAR", x0, 0.5, -eh, 1, ew - 1, 1)
         elif t in ("erect", "huge", "bat", "tipped"):
             out = {"erect": 8, "huge": 22, "bat": 18, "tipped": 6}[t]
             base_x = sx * (hw / 2 - ew / 2 - (0 if t == "huge" else 0.5))
             ear = b.bone(f"{side}_ear", head, (base_x, ey + 0.5, hh - 1), (0, sx * out * -1, 0))
             # Stehohr: 2 tief an der Basis (von der Seite als Dreieck lesbar), Spitze 1 tief
             if t == "tipped":
-                b.cube(ear, "EAR", -ew / 2, -1, 0, ew, 2, eh - 1)
+                b.cube(ear, "EAR", -ew / 2, -1, 0, ew, 2, eh - 1, inner=True)
                 b.cube(ear, "EAR", -ew / 2, -2, eh - 1, ew, 2, 1)
             elif t == "bat":
-                b.cube(ear, "EAR", -ew / 2, -1, 0, ew, 2, eh - 1)
-                b.cube(ear, "EAR", -(ew - 1) / 2, -0.5, eh - 1, ew - 1, 1, 1)
+                b.cube(ear, "EAR", -ew / 2, -1, 0, ew, 2, eh - 1, inner=True)
+                b.cube(ear, "EAR", -(ew - 1) / 2, -0.5, eh - 1, ew - 1, 1, 1, inner=True)
             else:
-                b.cube(ear, "EAR", -ew / 2, -1, 0, ew, 2, max(1, eh - 2))
-                b.cube(ear, "EAR", -ew / 2, -0.5, max(1, eh - 2), ew, 1, 1)
+                b.cube(ear, "EAR", -ew / 2, -1, 0, ew, 2, max(1, eh - 2), inner=True)
+                b.cube(ear, "EAR", -ew / 2, -0.5, max(1, eh - 2), ew, 1, 1, inner=True)
                 tip = max(1, ew - 1)
                 b.cube(ear, "EAR", -tip / 2 + sx * 0.5 * (ew - tip), -0.5, max(1, eh - 2) + 1, tip, 1, 1)
         elif t == "folded":
@@ -347,11 +410,29 @@ def tail(b, body, p, loc):
     t = p["tail"]
     tw, tl, rot = p["tail_w"], p["tail_len"], p["tail_rot"]
     fl = p["fluff"]
-    if t in ("otter", "bushy", "feather"):
-        tb = b.bone("tail", body, loc, (rot, 0, 0))
-        b.cube(tb, "TAIL", -tw / 2, 0, -tw / 2, tw, tl, tw, inflate=fl * (1.3 if t != "otter" else 0.6))
-        if t == "feather":
-            b.cube(tb, "TAIL", -tw / 2, 1, -tw / 2 - 1, tw, tl - 2, 1, inflate=fl)
+
+    def two_part(r1, r2, split, inf1, inf2, w2=None):
+        tb = b.bone("tail", body, loc, (r1, 0, 0))
+        seg = max(2, round(tl * split))
+        b.cube(tb, "TAIL", -tw / 2, 0, -tw / 2, tw, seg, tw, inflate=inf1)
+        t2 = b.bone("tail_tip", tb, (0, seg - 0.5, 0), (r2, 0, 0))
+        w2 = w2 or tw
+        b.cube(t2, "TAIL", -w2 / 2, 0, -w2 / 2, w2, max(1, tl - seg + 1), w2, inflate=inf2)
+        return tb, t2, seg
+
+    if t == "otter":
+        # Otterrute: dicke Wurzel, verjüngt sich, Spitze leicht angehoben
+        two_part(rot, 12, 0.55, fl * 0.6 + 0.1, fl * 0.6, max(1, tw - 1))
+    elif t == "feather":
+        tb, t2, seg = two_part(rot, 14, 0.55, fl * 1.3, fl * 1.2)
+        b.cube(tb, "TAIL", -tw / 2, 1, -tw / 2 - 1, tw, seg - 1, 1, inflate=fl)
+        b.cube(t2, "TAIL", -tw / 2, 0, -tw / 2 - 1, tw, max(1, tl - seg - 1), 1, inflate=fl)
+    elif t == "bushy":
+        # buschige Rute, hängt und biegt am Ende hakenförmig nach oben (Säbel)
+        two_part(rot, 28, 0.6, fl * 1.3 + 0.1, fl * 1.3 + 0.2)
+    elif t == "sickle":
+        # Sichelrute (nordisch): steigt auf und krümmt sich über den Rücken
+        two_part(rot, 55, 0.5, fl * 1.3, fl * 1.4)
     elif t == "thin":
         tb = b.bone("tail", body, loc, (rot, 0, 0))
         seg = max(3, tl // 2)
@@ -359,10 +440,11 @@ def tail(b, body, p, loc):
         t2 = b.bone("tail_tip", tb, (0, seg - 0.5, 0), (25, 0, 0))
         b.cube(t2, "TAIL", -tw / 2, 0, -tw / 2, tw, tl - seg, tw, inflate=-0.35 if tw > 1 else 0)
     elif t == "curl":
-        cw_ = min(tw, 2)
-        tb = b.bone("tail", body, loc, (70, 0, 0))
+        # Ringelrute: steil hoch und auf den Rücken gerollt
+        cw_ = min(tw, 3)
+        tb = b.bone("tail", body, loc, (75, 0, 0))
         b.cube(tb, "TAIL", -cw_ / 2, 0, -cw_ / 2, cw_, 4, cw_, inflate=fl)
-        t2 = b.bone("tail_tip", tb, (0, 3.5, 0), (105, 0, 0))
+        t2 = b.bone("tail_tip", tb, (0, 3.5, 0), (110, 0, 0))
         b.cube(t2, "TAIL", -cw_ / 2, 0, -cw_ / 2, cw_, 4, cw_, inflate=fl * 1.4)
     elif t == "flag":
         tb = b.bone("tail", body, loc, (rot, 0, 0))
@@ -428,6 +510,8 @@ def export_dog(breed):
                     c = {"kind": cu["pf_kind"], "origin": [x0, -(z0 + h), y0], "size": [w, h, d],
                          "inflate": round(cu["pf_inflate"], 3), "len": list(cu["pf_len"]),
                          "frontLeg": bool(cu["pf_front_leg"]), "mane": bool(cu["pf_mane"])}
+                    if cu.get("pf_inner"):
+                        c["inner"] = True
                     entry["cubes"].append(c)
                     cubes_all.append(c)
                 bones.append(entry)
@@ -443,6 +527,15 @@ def export_dog(breed):
     height, length = _measure(breed)
     data = {"breed": breed, "texture": [tw, th], "bones": bones,
             "rig": {"frontLeg": p["leg"], "hindLeg": p["hind"], "mouth": mouth, "height": height, "length": length}}
+    # Posen wie im Spiel nachrechnen (dog_rig.py)
+    import sys
+    if _HERE not in sys.path:
+        sys.path.insert(0, _HERE)
+    import importlib
+    import dog_rig
+    importlib.reload(dog_rig)
+    dog_rig.fit(data)       # Halskrause/Hängerute minimal versetzen, damit Kopf und Rute frei schwingen
+    dog_rig.tune(data)      # Korrekturwerte gegen Clipping (Schnüffeln, Kopf senken/drehen, Sitzen, Wedeln)
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(os.path.join(OUT_DIR, f"{breed}.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1)
@@ -658,3 +751,26 @@ def render_textured(breeds, out_dir, size=300, mood="tame"):
     for br in breeds:
         texture_preview(br, mood)
     return render_tiles(breeds, out_dir, size=size, color_type="TEXTURE")
+
+
+# ------------------------------------------------------------------ Hintergrund-Aufruf
+
+def _main():
+    import sys
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if not argv:
+        return
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
+    breeds = build_all()
+    if argv[0] == "export":
+        print("PF_EXPORT", export_all())
+    elif argv[0] == "previews":
+        out = argv[1]
+        only = argv[2].split(",") if len(argv) > 2 else breeds
+        render_textured(only, out, size=int(os.environ.get("PF_SIZE", "420")))
+        print("PF_PREVIEWS", out)
+
+
+if __name__ == "__main__":
+    _main()

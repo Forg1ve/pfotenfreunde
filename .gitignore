@@ -24,3 +24,6 @@ changelog.txt
 
 # Fremd-Mods nur für Kompatibilitätstests
 compat-mods/
+
+# Python
+__pycache__/

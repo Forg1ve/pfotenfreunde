@@ -29,9 +29,9 @@ public final class ModelTextures {
 
     public enum Mood { TAME, WILD, ANGRY }
 
-    enum Region { CROWN, FACE, CHEEK, HEAD_BACK, CHIN, MUZZLE_TOP, NOSE_FRONT, MUZZLE_SIDE, JAW, EAR, SPINE, SIDE, BELLY, CHEST, REAR, LEG, PAW, TAIL }
+    enum Region { CROWN, FACE, CHEEK, HEAD_BACK, CHIN, MUZZLE_TOP, NOSE_FRONT, MUZZLE_SIDE, JAW, EAR, SPINE, SIDE, BELLY, CHEST, REAR, LEG, PAW, TAIL, NOSE }
 
-    enum Kind { HEAD, SNOUT, JAW, EAR, BODY_ROT, BODY, NECK, LEG, UPPER_LEG, PAW, TAIL, COLLAR }
+    enum Kind { HEAD, SNOUT, JAW, EAR, BODY_ROT, BODY, NECK, LEG, UPPER_LEG, PAW, TAIL, COLLAR, BRISKET, THROAT, BROW, NOSE }
 
     enum Face { TOP, BOTTOM, RIGHT, FRONT, LEFT, BACK }
 
@@ -46,18 +46,35 @@ public final class ModelTextures {
         double front;       // Kopfseiten: 1 = Richtung Gesicht
         boolean frontLeg;
         boolean baby;
-        int tx, ty;         // Texturkoordinate
+        int tx, ty;         // Texturkoordinate (Modellpixel)
         boolean mane;
+        int qx, qy, qw, qh; // Texel auf der Fläche (S-fache Dichte) und Flächengröße in Texeln
+        int gx, gy;         // Texel im Bild
+        double ux, uy;      // Texturkoordinate in Modellpixeln, stufenlos (für Muster ohne Treppen)
+        double dirx, diry = 1; // Wuchsrichtung des Fells im Texturraum
+        boolean brow, innerEar;
     }
 
-    record Box(Kind kind, int u, int v, int w, int h, int d, double lenFrom, double lenTo, boolean frontLeg, boolean mane) {
+    record Box(Kind kind, int u, int v, int w, int h, int d, double lenFrom, double lenTo, boolean frontLeg, boolean mane,
+               boolean inner, float ox) {
         static Box of(Kind kind, int u, int v, int w, int h, int d) {
-            return new Box(kind, u, v, w, h, d, 0, 1, false, false);
+            return new Box(kind, u, v, w, h, d, 0, 1, false, false, false, 0);
         }
     }
 
+    /**
+     * Texel je Modellpixel. Doppelte Dichte reicht für Lichtpunkt im Auge, nassen Nasenspiegel, Zehen und Fellstriche,
+     * bleibt aber klar pixelig (kein Fotolook). Die UVs im Modell bleiben in Modellpixeln.
+     */
+    static final int S = 2;
+
     /** Augenzeile / Abstand vom Rand für den aktuell gemalten Kopf. */
     private static int eyeRow = 2, eyeInset = 0;
+    /** Kopfwürfel des aktuellen Modells (x-Ursprung, Breite, Höhe) – für die Augenbrauen-Würfel. */
+    private static float headOx;
+    private static int headW = 6, headH = 5;
+    /** Hat das Modell einen eigenen Unterkiefer (Lefzenlinie unten an der Oberschnauze)? */
+    private static boolean hasJaw;
 
     private ModelTextures() {
     }
@@ -81,6 +98,7 @@ public final class ModelTextures {
                 }
                 List<Box> boxes = new ArrayList<>();
                 int[] head = null, snout = null;
+                hasJaw = false;
                 for (JsonElement be : o.getAsJsonArray("bones")) {
                     for (JsonElement ce : be.getAsJsonObject().getAsJsonArray("cubes")) {
                         JsonObject c = ce.getAsJsonObject();
@@ -91,9 +109,16 @@ public final class ModelTextures {
                         boxes.add(new Box(kind, uv.get(0).getAsInt(), uv.get(1).getAsInt(),
                                 size.get(0).getAsInt(), size.get(1).getAsInt(), size.get(2).getAsInt(),
                                 len == null ? 0 : len.get(0).getAsDouble(), len == null ? 1 : len.get(1).getAsDouble(),
-                                c.has("frontLeg") && c.get("frontLeg").getAsBoolean(), c.has("mane") && c.get("mane").getAsBoolean()));
+                                c.has("frontLeg") && c.get("frontLeg").getAsBoolean(), c.has("mane") && c.get("mane").getAsBoolean(),
+                                c.has("inner") && c.get("inner").getAsBoolean(), org.get(0).getAsFloat()));
                         int y0 = Math.round(org.get(1).getAsFloat());
-                        if (kind == Kind.HEAD && head == null) head = new int[]{y0, size.get(0).getAsInt()};
+                        if (kind == Kind.JAW) hasJaw = true;
+                        if (kind == Kind.HEAD && head == null) {
+                            head = new int[]{y0, size.get(0).getAsInt()};
+                            headOx = org.get(0).getAsFloat();
+                            headW = size.get(0).getAsInt();
+                            headH = size.get(1).getAsInt();
+                        }
                         if (kind == Kind.SNOUT && snout == null) snout = new int[]{y0};
                     }
                 }
@@ -118,36 +143,57 @@ public final class ModelTextures {
     }
 
     private static BufferedImage paint(Breed breed, Mood mood, Box[] boxes, int width, int height, boolean baby) {
-        BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage img = new BufferedImage(width * S, height * S, BufferedImage.TYPE_INT_ARGB);
         int seed = breed.id().hashCode();
         for (Box box : boxes) {
             for (Face face : Face.values()) {
                 int[] r = rect(box, face);
                 int fw = r[2], fh = r[3];
-                for (int py = 0; py < fh; py++) {
-                    for (int px = 0; px < fw; px++) {
+                for (int qy = 0; qy < fh * S; qy++) {
+                    for (int qx = 0; qx < fw * S; qx++) {
                         Pt p = new Pt();
                         p.face = face;
-                        p.px = px;
-                        p.py = py;
+                        p.qx = qx;
+                        p.qy = qy;
+                        p.qw = fw * S;
+                        p.qh = fh * S;
+                        p.px = qx / S;
+                        p.py = qy / S;
                         p.fw = fw;
                         p.fh = fh;
-                        p.fx = fw <= 1 ? 0.5 : px / (double) (fw - 1);
-                        p.fy = fh <= 1 ? 0.5 : py / (double) (fh - 1);
-                        p.tx = r[0] + px;
-                        p.ty = r[1] + py;
+                        // 0..1 über die Fläche; in der Pixelmitte genau wie bei einfacher Dichte
+                        p.fx = fw <= 1 ? 0.5 : clamp01(((qx + 0.5) / S - 0.5) / (fw - 1));
+                        p.fy = fh <= 1 ? 0.5 : clamp01(((qy + 0.5) / S - 0.5) / (fh - 1));
+                        p.gx = r[0] * S + qx;
+                        p.gy = r[1] * S + qy;
+                        p.tx = r[0] + p.px;
+                        p.ty = r[1] + p.py;
+                        p.ux = (p.gx + 0.5) / S - 0.5;
+                        p.uy = (p.gy + 0.5) / S - 0.5;
                         p.baby = baby;
                         p.frontLeg = box.frontLeg();
                         p.mane = box.mane();
                         classify(box, p);
                         int rgb = color(breed, p, seed);
-                        rgb = details(breed, mood, p, rgb);
-                        if (p.tx < width && p.ty < height) img.setRGB(p.tx, p.ty, 0xFF000000 | rgb);
+                        rgb = fur(breed, p, rgb, seed);
+                        rgb = details(breed, mood, box, p, rgb);
+                        if (p.gx < width * S && p.gy < height * S) img.setRGB(p.gx, p.gy, 0xFF000000 | rgb);
                     }
                 }
             }
         }
         return img;
+    }
+
+    private static double clamp01(double v) {
+        return Math.max(0, Math.min(1, v));
+    }
+
+    /** Wuchsrichtung des Fells auf der Fläche (Texturraum, y nach unten). */
+    private static void dir(Pt p, double dx, double dy) {
+        double l = Math.hypot(dx, dy);
+        p.dirx = dx / l;
+        p.diry = dy / l;
     }
 
     /** x, y, Breite, Höhe einer Fläche im Textur-Netz. */
@@ -171,21 +217,23 @@ public final class ModelTextures {
         switch (b.kind()) {
             case HEAD -> {
                 switch (p.face) {
-                    case FRONT -> p.region = Region.FACE;
-                    case TOP -> { p.region = Region.CROWN; p.up = 1; }
-                    case BOTTOM -> { p.region = Region.CHIN; p.up = 0; }
-                    case BACK -> p.region = Region.HEAD_BACK;
-                    case RIGHT -> { p.region = Region.CHEEK; p.front = p.fx; p.up = 1 - p.fy; }
-                    case LEFT -> { p.region = Region.CHEEK; p.front = 1 - p.fx; p.up = 1 - p.fy; }
+                    case FRONT -> { p.region = Region.FACE; dir(p, (p.fx - 0.5) * 0.8, -1); }
+                    case TOP -> { p.region = Region.CROWN; p.up = 1; dir(p, 0, -1); }
+                    case BOTTOM -> { p.region = Region.CHIN; p.up = 0; dir(p, 0, -1); }
+                    case BACK -> { p.region = Region.HEAD_BACK; dir(p, 0, 1); }
+                    case RIGHT -> { p.region = Region.CHEEK; p.front = p.fx; p.up = 1 - p.fy; dir(p, -1, 0.25); }
+                    case LEFT -> { p.region = Region.CHEEK; p.front = 1 - p.fx; p.up = 1 - p.fy; dir(p, 1, 0.25); }
                 }
                 p.len = 0;
             }
             case SNOUT -> {
                 switch (p.face) {
-                    case FRONT -> p.region = Region.NOSE_FRONT;
-                    case TOP -> { p.region = Region.MUZZLE_TOP; p.up = 1; }
-                    case BOTTOM -> { p.region = Region.JAW; p.up = 0; }
-                    default -> { p.region = Region.MUZZLE_SIDE; p.up = 1 - p.fy; }
+                    case FRONT -> { p.region = Region.NOSE_FRONT; dir(p, 0, 1); }
+                    case TOP -> { p.region = Region.MUZZLE_TOP; p.up = 1; dir(p, 0, -1); }
+                    case BOTTOM -> { p.region = Region.JAW; p.up = 0; dir(p, 0, -1); }
+                    case RIGHT -> { p.region = Region.MUZZLE_SIDE; p.up = 1 - p.fy; p.front = p.fx; dir(p, -1, 0.3); }
+                    case LEFT -> { p.region = Region.MUZZLE_SIDE; p.up = 1 - p.fy; p.front = 1 - p.fx; dir(p, 1, 0.3); }
+                    default -> { p.region = Region.MUZZLE_SIDE; p.up = 1 - p.fy; dir(p, 0, 1); }
                 }
                 p.len = 0;
             }
@@ -193,6 +241,24 @@ public final class ModelTextures {
                 p.region = Region.JAW;
                 p.up = 0;
                 p.len = 0;
+                dir(p, p.face == Face.RIGHT ? -1 : p.face == Face.LEFT ? 1 : 0, 0.4);
+            }
+            case NOSE -> {
+                p.region = Region.NOSE;
+                p.len = 0;
+            }
+            case BROW -> {
+                // Augenbrauenwulst: gleiche Farbe wie das Gesicht direkt über dem Auge
+                p.region = Region.FACE;
+                p.brow = true;
+                p.fw = headW;
+                p.fh = headH;
+                p.px = Math.max(0, Math.min(headW - 1, (int) Math.floor(b.ox() - headOx + 0.01) + (b.w() > 1 && p.fx > 0.5 ? 1 : 0)));
+                p.py = Math.max(0, eyeRow - 1);
+                p.fx = headW <= 1 ? 0.5 : p.px / (double) (headW - 1);
+                p.fy = headH <= 1 ? 0.5 : p.py / (double) (headH - 1);
+                p.len = 0;
+                dir(p, 0, -1);
             }
             case NECK -> {
                 // Hals (Würfel zeigt nach oben, +z = Nacken): Kehle vorn wie die Brust, Nacken wie der Rücken
@@ -204,19 +270,48 @@ public final class ModelTextures {
                 }
                 p.len = 0.02;
                 p.mane = true;
+                dir(p, 0, 1);
+            }
+            case THROAT -> {
+                // Kehle: unten vorn am Hals, geht in die Vorbrust über
+                switch (p.face) {
+                    case RIGHT, LEFT -> { p.region = Region.SIDE; p.up = 0.35; }
+                    default -> { p.region = Region.CHEST; p.up = 0.45 + 0.3 * (1 - p.fy); }
+                }
+                p.len = 0.02;
+                p.mane = true;
+                dir(p, 0, 1);
+            }
+            case BRISKET -> {
+                // Vorbrust: Brustbein vorn zwischen den Schultern
+                switch (p.face) {
+                    case RIGHT, LEFT -> { p.region = Region.SIDE; p.up = 0.3 + 0.45 * (1 - p.fy); }
+                    case TOP -> { p.region = Region.CHEST; p.up = 0.85; }
+                    case BOTTOM -> { p.region = Region.CHEST; p.up = 0.3; }
+                    default -> { p.region = Region.CHEST; p.up = 0.35 + 0.5 * (1 - p.fy); }
+                }
+                p.len = 0.02;
+                p.mane = true;
+                dir(p, 0, 1);
             }
             case UPPER_LEG -> {
                 // Oberarm/Oberschenkel: wie das Bein, aber nur der obere Teil (keine Pfotenfarbe)
                 p.region = Region.LEG;
                 p.fy = p.face == Face.TOP ? 0 : p.face == Face.BOTTOM ? 0.4 : p.fy * 0.4;
                 p.up = 0.2;
+                dir(p, 0, 1);
             }
             case PAW -> {
                 p.region = Region.PAW;
                 p.fy = 1;
                 p.up = 0;
+                dir(p, 0, 1);
             }
-            case EAR -> p.region = Region.EAR;
+            case EAR -> {
+                p.region = Region.EAR;
+                p.innerEar = b.inner() && p.face == Face.FRONT;
+                dir(p, 0, 1);
+            }
             case BODY_ROT -> {
                 switch (p.face) {
                     case BACK -> { p.region = Region.SPINE; p.up = 1; p.len = lenMap(b, p.fy); }
@@ -226,38 +321,41 @@ public final class ModelTextures {
                     case TOP -> { p.region = Region.CHEST; p.up = 1 - p.fy; p.len = b.lenFrom(); }
                     case BOTTOM -> { p.region = Region.REAR; p.up = 1 - p.fy; p.len = b.lenTo(); }
                 }
-                if (p.mane && p.region == Region.SPINE) p.region = Region.SPINE;
+                dir(p, 0, 1);
             }
             case BODY -> {
                 switch (p.face) {
-                    case TOP -> { p.region = Region.SPINE; p.up = 1; p.len = lenMap(b, 1 - p.fy); }
-                    case BOTTOM -> { p.region = Region.BELLY; p.up = 0; p.len = lenMap(b, 1 - p.fy); }
-                    case FRONT -> { p.region = b.lenFrom() < 0.05 ? Region.CHEST : Region.SIDE; p.up = 1 - p.fy; p.len = b.lenFrom(); }
-                    case BACK -> { p.region = b.lenTo() > 0.95 ? Region.REAR : Region.SIDE; p.up = 1 - p.fy; p.len = b.lenTo(); }
-                    case RIGHT -> { p.region = Region.SIDE; p.up = 1 - p.fy; p.len = lenMap(b, 1 - p.fx); }
-                    case LEFT -> { p.region = Region.SIDE; p.up = 1 - p.fy; p.len = lenMap(b, p.fx); }
+                    case TOP -> { p.region = Region.SPINE; p.up = 1; p.len = lenMap(b, 1 - p.fy); dir(p, 0, -1); }
+                    case BOTTOM -> { p.region = Region.BELLY; p.up = 0; p.len = lenMap(b, 1 - p.fy); dir(p, 0, -1); }
+                    case FRONT -> { p.region = b.lenFrom() < 0.05 ? Region.CHEST : Region.SIDE; p.up = 1 - p.fy; p.len = b.lenFrom(); dir(p, 0, 1); }
+                    case BACK -> { p.region = b.lenTo() > 0.95 ? Region.REAR : Region.SIDE; p.up = 1 - p.fy; p.len = b.lenTo(); dir(p, 0, 1); }
+                    case RIGHT -> { p.region = Region.SIDE; p.up = 1 - p.fy; p.len = lenMap(b, 1 - p.fx); dir(p, -1, 0.55); }
+                    case LEFT -> { p.region = Region.SIDE; p.up = 1 - p.fy; p.len = lenMap(b, p.fx); dir(p, 1, 0.55); }
                 }
             }
             case LEG -> {
+                if (p.face == Face.TOP) p.fy = 0;
+                p.fy = lenMap(b, p.fy); // geteiltes Hinterbein (Sprunggelenk): Abschnitt auf die ganze Beinlänge
                 if (p.face == Face.BOTTOM) p.region = Region.PAW;
-                else if (p.face == Face.TOP) { p.region = Region.LEG; p.fy = 0; }
                 else p.region = p.fy > 0.8 ? Region.PAW : Region.LEG;
                 p.up = 0;
+                dir(p, 0, 1);
             }
             case TAIL -> {
                 p.region = Region.TAIL;
                 if (b.d() >= b.h()) {
                     // Schwanz liegt entlang z: fy = 0 an der Wurzel, 1 an der Spitze
-                    p.fy = switch (p.face) {
-                        case RIGHT -> 1 - p.fx;
-                        case LEFT -> p.fx;
-                        case TOP, BOTTOM -> 1 - p.fy;
-                        case FRONT -> 0;
-                        case BACK -> 1;
-                    };
+                    switch (p.face) {
+                        case RIGHT -> { p.fy = 1 - p.fx; dir(p, -1, 0.15); }
+                        case LEFT -> { p.fy = p.fx; dir(p, 1, 0.15); }
+                        case TOP, BOTTOM -> { p.fy = 1 - p.fy; dir(p, 0, -1); }
+                        case FRONT -> { p.fy = 0; dir(p, 0, 1); }
+                        case BACK -> { p.fy = 1; dir(p, 0, 1); }
+                    }
                 } else {
                     if (p.face == Face.TOP) p.fy = 0;
                     if (p.face == Face.BOTTOM) p.fy = 1;
+                    dir(p, 0, 1);
                 }
                 p.len = 1;
                 p.up = 1;
@@ -269,7 +367,8 @@ public final class ModelTextures {
     // ------------------------------------------------------------------ Muster
 
     private static int color(Breed b, Pt p, int seed) {
-        if (p.region == null) return shade(0xF4F4F4, p.face == Face.TOP ? 1.0 : p.face == Face.BOTTOM ? 0.8 : 0.9 + 0.06 * (hash(p.tx, p.ty, 3) - 0.5));
+        if (p.region == null) return shade(0xF4F4F4, p.face == Face.TOP ? 1.0 : p.face == Face.BOTTOM ? 0.8 : 0.9 + 0.06 * (hash(p.gx, p.gy, 3) - 0.5));
+        if (p.region == Region.NOSE) return 0x1B1616;
         int base = b.base(), light = b.second(), dark = b.third();
         int c = switch (b.pattern()) {
             case SOLID -> solid(b, p);
@@ -289,22 +388,40 @@ public final class ModelTextures {
         if (p.region == Region.EAR) {
             if (b.earsDark()) c = dark;
             else if (b.pattern() != Pattern.SPOTS && b.pattern() != Pattern.MASK && b.pattern() != Pattern.TRICOLOR) c = shade(c, 0.9);
-            if (p.face == Face.FRONT) c = mix(c, 0xC98C80, 0.22); // Innenohr
         }
-        // Pfotenballen
-        if (p.region == Region.PAW && p.face == Face.BOTTOM) c = mix(c, 0x2E2220, 0.75);
-        // Fellstruktur
-        double n = hash(p.tx, p.ty, seed) - 0.5;
-        double streak = hash(p.tx, p.ty / 2, seed * 31) - 0.5;
-        double amount = 0.05 + b.fluff() * 0.13;
-        double f = 1 + n * amount * 1.4 + streak * amount * 0.8;
-        // Schattierung: unten dunkler
+        return c;
+    }
+
+    /**
+     * Fell: Haarsträhnen in Wuchsrichtung (gestrecktes Rauschen), Unterwolle in den Lücken (Doppelfell), helle Haarspitzen,
+     * feine Körnung und die Grundschattierung (unten dunkler, Bauch und Kinn im Schatten).
+     */
+    private static int fur(Breed b, Pt p, int c, int seed) {
+        if (p.region == null || p.region == Region.NOSE) return c;
+        double coat = Math.max(0.12, Math.min(1, b.fluff()));
+        double along = p.gx * p.dirx + p.gy * p.diry;
+        double across = -p.gx * p.diry + p.gy * p.dirx;
+        double strand = valueNoise(along / (1.4 + 2.6 * coat), across / 0.9, seed + 101);
+        double fine = hash(p.gx, p.gy, seed) - 0.5;
+        double f = 1 + strand * (0.06 + 0.11 * coat) + fine * (0.05 + 0.03 * coat);
         if (p.region == Region.SIDE || p.region == Region.LEG || p.region == Region.CHEEK || p.region == Region.MUZZLE_SIDE) {
             f *= 0.9 + 0.1 * p.up;
         }
         if (p.region == Region.LEG) f *= 1 - 0.06 * p.fy;
         if (p.region == Region.BELLY || p.region == Region.CHIN || p.region == Region.JAW) f *= 0.94;
-        return shade(c, f);
+        if (p.region == Region.SPINE) f *= 0.97;
+        int col = shade(c, f);
+        // Unterwolle scheint zwischen den Strähnen durch (heller, gräulich)
+        if (coat > 0.3 && strand < -0.3) col = mix(col, undercoat(c), Math.min(0.45, (-strand - 0.3) * coat * 1.6));
+        // helle Haarspitzen auf den Strähnen
+        if (strand > 0.55 && fine > 0.25) col = mix(col, 0xFFFFFF, 0.06 + 0.06 * coat);
+        return col;
+    }
+
+    private static int undercoat(int c) {
+        double l = luminance(c);
+        int under = l < 90 ? 0x6E655E : l < 170 ? 0xCDBDA6 : 0xF0EAE0;
+        return mix(c, under, 0.55);
     }
 
     private static boolean isHead(Region r) {
@@ -431,14 +548,14 @@ public final class ModelTextures {
     private static int spots(Breed b, Pt p, int seed) {
         int white = b.base(), dark = b.third();
         if (p.region == Region.NOSE_FRONT || p.region == Region.JAW) return white;
-        double v = spotField(p.tx, p.ty, seed, 0.16, 1.05);
+        double v = spotField(p.ux, p.uy, seed, 0.16, 1.05);
         return v > 0 ? dark : white;
     }
 
     private static int patches(Breed b, Pt p, int seed) {
         int white = b.base(), spot = b.third();
         String id = b.id();
-        double n = valueNoise(p.tx / 3.2, p.ty / 3.2, seed);
+        double n = valueNoise(p.ux / 3.2, p.uy / 3.2, seed);
         switch (id) {
             case "bernhardiner" -> {
                 if (p.region == Region.FACE) {
@@ -463,7 +580,7 @@ public final class ModelTextures {
                 return white;
             }
             case "dogge" -> {
-                double v = spotField(p.tx, p.ty, seed, 0.11, 1.75);
+                double v = spotField(p.ux, p.uy, seed, 0.11, 1.75);
                 if (p.region == Region.NOSE_FRONT && p.py > 0) return white;
                 if (p.region == Region.EAR) return spot;
                 return v > 0 ? spot : white;
@@ -514,9 +631,9 @@ public final class ModelTextures {
         double coord = switch (p.region) {
             case SIDE, SPINE, BELLY -> p.len * 9.0 + p.up * 0.8;
             case LEG, TAIL -> p.fy * 4.0;
-            default -> (p.tx + p.ty) * 0.5;
+            default -> (p.ux + p.uy) * 0.5;
         };
-        coord += valueNoise(p.tx / 2.5, p.ty / 2.5, seed) * 0.35;
+        coord += valueNoise(p.ux / 2.5, p.uy / 2.5, seed) * 0.35;
         double frac = coord - Math.floor(coord);
         return frac < 0.38 ? mix(base, dark, frenchie ? 0.75 : 0.6) : base;
     }
@@ -527,7 +644,7 @@ public final class ModelTextures {
      */
     private static int akita(Breed b, Pt p, int seed) {
         int coal = b.base(), white = b.second(), silver = b.third();
-        double n = valueNoise(p.tx / 2.2, p.ty / 2.2, seed);
+        double n = valueNoise(p.ux / 2.2, p.uy / 2.2, seed);
         switch (p.region) {
             case CHIN, JAW, PAW -> { return white; }
             case NOSE_FRONT -> { return p.py == 0 ? 0x121214 : white; }
@@ -550,9 +667,9 @@ public final class ModelTextures {
             case SIDE, SPINE, BELLY, REAR, CHEST -> p.len * (p.baby ? 3.2 : 4.6) + p.up * 0.35;
             case LEG -> p.fy * 2.2 + (p.frontLeg ? 0 : 0.5);
             case TAIL -> p.fy * 2.4;
-            default -> (p.tx + p.ty) * 0.35;
+            default -> (p.ux + p.uy) * 0.35;
         };
-        coord += valueNoise(p.tx / 3.0, p.ty / 4.0, seed + 5) * 0.28;
+        coord += valueNoise(p.ux / 3.0, p.uy / 4.0, seed + 5) * 0.28;
         double frac = coord - Math.floor(coord);
         double width = p.region == Region.LEG ? 0.3 : 0.42;
         if (frac < width) {
@@ -583,8 +700,8 @@ public final class ModelTextures {
         if (p.region == Region.LEG && p.fy > 0.55) return p.fy > 0.75 ? white : copper;
         if (p.region == Region.TAIL && p.fy > 0.8) return white;
         // marmorierte Grundfläche mit schwarzen Flecken unterschiedlicher Größe
-        double big = valueNoise(p.tx / 3.4, p.ty / 3.4, seed);
-        double fine = valueNoise(p.tx / 1.6, p.ty / 1.6, seed + 9);
+        double big = valueNoise(p.ux / 3.4, p.uy / 3.4, seed);
+        double fine = valueNoise(p.ux / 1.6, p.uy / 1.6, seed + 9);
         if (big > 0.32 || fine > 0.62) return mix(black, blue, 0.08);
         if (big > 0.18) return mix(blue, black, 0.55);
         return fine < -0.45 ? mix(blue, white, 0.35) : blue;
@@ -611,36 +728,134 @@ public final class ModelTextures {
 
     // ------------------------------------------------------------------ Details (Augen, Nase)
 
-    private static int details(Breed b, Mood mood, Pt p, int c) {
+    private static int details(Breed b, Mood mood, Box box, Pt p, int c) {
         if (p.region == null) return c;
+        if (p.region == Region.NOSE) return noseLeather(p);
         if (p.region == Region.FACE) {
-            boolean darkEye = luminance(b.eye()) < 70;
-            if (p.baby) {
-                // große Welpenaugen: 1 breit, 2 hoch
-                int left = 1, right = p.fw - 2;
-                if ((p.px == left || p.px == right) && (p.py == eyeRow || p.py == eyeRow + 1)) {
-                    if (mood == Mood.ANGRY) return p.py == eyeRow ? 0xB52424 : 0x3A0A0A;
-                    if (p.py == eyeRow) return darkEye ? 0xF2F2F2 : b.eye();
-                    return darkEye ? b.eye() : 0x101010;
-                }
-            } else if (p.py == eyeRow && (p.px >= eyeInset && p.px <= eyeInset + 1 || p.px <= p.fw - 1 - eyeInset && p.px >= p.fw - 2 - eyeInset)) {
-                boolean outer = p.px == eyeInset || p.px == p.fw - 1 - eyeInset;
-                if (mood == Mood.ANGRY) return outer ? 0xE8E8E8 : 0xB01C1C;
-                if (darkEye) return outer ? 0xEDEDED : b.eye();
-                return outer ? b.eye() : 0x121212;
+            boolean overEye = isEyeColumn(p.px, p.fw);
+            if (p.brow) {
+                // Augenbrauenwulst: oben im Licht, unten Schatten über dem Auge
+                if (mood == Mood.ANGRY && overEye) c = shade(c, 0.6);
+                if (p.face == Face.TOP) return shade(c, 1.07);
+                if (p.face == Face.BOTTOM) return shade(c, 0.55);
+                return c;
             }
+            if (p.py == eyeRow && overEye) return eye(b, mood, p, c);
+            // Oberlid: dunkle Texelreihe direkt über dem Auge, gibt Tiefe und Ausdruck
+            if (p.py == eyeRow - 1 && overEye && p.qy == eyeRow * S - 1) return shade(c, mood == Mood.ANGRY ? 0.5 : 0.78);
             if (mood == Mood.ANGRY && p.py == eyeRow - 1 && (p.px == eyeInset + 1 || p.px == p.fw - 2 - eyeInset)) {
                 return shade(c, 0.55); // böse Augenbrauen
             }
+            // Tränenrinne: innerer Augenwinkel leicht dunkler
+            if (p.py == eyeRow + 1 && p.qy == (eyeRow + 1) * S && (p.qx == (eyeInset + 2) * S - 1 || p.qx == (p.fw - 2 - eyeInset) * S)) {
+                return shade(c, 0.82);
+            }
         }
         if (p.region == Region.NOSE_FRONT) {
-            if (p.py == 0) return p.px == p.fw / 2 ? 0x2A2222 : 0x141010;
-            if (!p.baby && p.py == p.fh - 1 && p.px == p.fw / 2) return shade(c, 0.6);
+            if (p.py == 0) return noseLeather(p);
+            double mid = (p.qw - 1) / 2.0;
+            if (Math.abs(p.qx - mid) < 0.6 && p.qy < p.qh - 1) return shade(c, 0.66);      // Nasenrinne (Philtrum)
+            if (p.qy == p.qh - 1) return mix(c, 0x1A1212, hasJaw ? 0.55 : 0.4);              // Maulspalte
         }
-        if (p.region == Region.MUZZLE_TOP && p.py == p.fh - 1 && p.px == p.fw / 2) {
-            return mix(c, 0x141010, 0.5); // Nasenrücken
+        if (p.region == Region.MUZZLE_SIDE && box.kind() == Kind.SNOUT) {
+            // Lefzenlinie unten an der Oberschnauze, Mundwinkel hinten leicht nach oben gezogen
+            int lip = hasJaw ? p.qh - 1 : Math.max(1, (int) Math.round(p.qh * 0.7));
+            if (p.qy == lip || (p.front < 0.18 && p.qy == lip - 1)) return mix(c, 0x1C1414, 0.6);
+            // Schnurrhaarpolster: feine dunkle Punkte vorn an der Oberlippe
+            if (p.front > 0.45 && p.qy < lip && p.qy >= lip - 3 && (p.gx + 2 * p.gy) % 3 == 0 && hash(p.gx, p.gy, 41) > 0.45) {
+                return shade(c, 0.8);
+            }
         }
+        if (p.region == Region.JAW && p.face == Face.FRONT && p.qy == 0) return mix(c, 0x1C1414, 0.35);
+        if (box.kind() == Kind.PAW) return paw(p, c);
+        if (p.innerEar) return innerEar(p, c);
         return c;
+    }
+
+    private static boolean isEyeColumn(int px, int fw) {
+        return px >= eyeInset && px <= eyeInset + 1 || px <= fw - 1 - eyeInset && px >= fw - 2 - eyeInset;
+    }
+
+    /**
+     * Auge: 2×1 Modellpixel = 4×2 Texel. Dunkler Lidrand außen, Iris, Pupille und ein weißer Lichtpunkt
+     * (bei beiden Augen auf derselben Seite, wie von einer Lichtquelle).
+     */
+    private static int eye(Breed b, Mood mood, Pt p, int c) {
+        int start = p.px <= eyeInset + 1 && p.px >= eyeInset ? eyeInset * S : (p.fw - 2 - eyeInset) * S;
+        int lx = p.qx - start, ly = p.qy - eyeRow * S;
+        int rim = mix(c, 0x120D0B, 0.82);
+        if (lx <= 0 || lx >= 2 * S - 1) return rim;
+        boolean top = ly == 0;
+        if (mood == Mood.ANGRY) return top ? 0xC42828 : (lx == 1 ? 0x7A1414 : 0x2A0707);
+        int iris = b.eye();
+        boolean dark = luminance(iris) < 70;
+        if (top) return lx == 1 ? (dark ? mix(iris, 0xFFFFFF, 0.1) : iris) : 0xF7F6F0;
+        return lx == 1 ? shade(iris, dark ? 0.8 : 0.88) : 0x0A0807;
+    }
+
+    /** Nasenspiegel: dunkles, genarbtes Leder mit nassem Glanzlicht oben und zwei Nasenlöchern vorn. */
+    private static int noseLeather(Pt p) {
+        int base = shade(0x1B1616, 1 + (hash(p.gx, p.gy, 77) - 0.5) * 0.3);
+        double mid = (p.qw - 1) / 2.0;
+        switch (p.face) {
+            case TOP -> {
+                boolean front = p.qy >= p.qh - 1;
+                if (front && Math.abs(p.qx - mid) <= 0.6) return 0x8C8484;             // Glanzpunkt
+                if (front && Math.abs(p.qx - mid) <= 1.6) return 0x463E3E;
+                return shade(base, 1.15);
+            }
+            case FRONT -> {
+                if (p.qy == 0) return Math.abs(p.qx - mid) <= 0.6 ? 0x5A5252 : shade(base, 1.2);
+                boolean nostril = p.qw >= 6 ? (p.qx == 1 || p.qx == p.qw - 2) : p.qw >= 4 ? (p.qx == 0 || p.qx == p.qw - 1) : true;
+                if (p.qy == p.qh - 1 && nostril) return 0x060404;
+                if (Math.abs(p.qx - mid) < 0.6) return shade(base, 0.7);                  // Mittelrinne
+                return base;
+            }
+            case BOTTOM -> { return shade(base, 0.6); }
+            default -> { return p.qy == 0 ? shade(base, 1.15) : base; }
+        }
+    }
+
+    /** Pfote: Zehen mit Krallen vorn, Zehenrillen oben, Ballen unten. */
+    private static int paw(Pt p, int c) {
+        int claw = luminance(c) > 150 ? 0xA89A88 : 0x24201E;
+        switch (p.face) {
+            case FRONT -> {
+                boolean edge = p.qx == 0 || p.qx == p.qw - 1;
+                if (p.qy == p.qh - 1) return edge ? shade(c, 0.82) : claw;
+                if (p.qw >= 6 && (p.qx == p.qw / 2 - 1 || p.qx == p.qw / 2)) return shade(c, 0.86); // Zehenrille
+                return shade(c, edge ? 0.9 : 1.04);
+            }
+            case TOP -> {
+                boolean toes = p.fy > 0.6;
+                if (toes && p.qw >= 4 && (p.qx % 2 == 1) && p.qx < p.qw - 1) return shade(c, 0.84);
+                return c;
+            }
+            case BOTTOM -> {
+                // dezent: im Sitzen zeigen die Sohlen der eingeklappten Hinterbeine nach vorn
+                int pad = mix(shade(c, 0.62), 0x4A3530, 0.55);
+                int fur = shade(c, 0.86);
+                boolean inner = p.qx > 0 && p.qx < p.qw - 1;
+                if (p.fy > 0.8) return (inner && p.qx % 2 == 1) ? pad : fur;   // Zehenballen
+                if (inner && p.fy > 0.3 && p.fy < 0.6) return pad;              // Hauptballen
+                return fur;
+            }
+            default -> {
+                if (p.qy == p.qh - 1 && p.face != Face.BACK) return shade(c, 0.82);
+                return c;
+            }
+        }
+    }
+
+    /** Innenohr bei Steh-/Kippohren: rosige Haut in der Mitte, Rand mit Fell, helle Haarbüschel. */
+    private static int innerEar(Pt p, int c) {
+        boolean rim = p.qx == 0 || p.qx == p.qw - 1 || p.qy == 0;
+        if (rim) return shade(c, 0.95);
+        int skin = mix(c, 0xC98C80, 0.45);
+        double depth = p.fy;                                     // unten tiefer im Ohr, dunkler
+        int col = shade(skin, 1.0 - 0.18 * depth);
+        if (hash(p.gx, p.gy, 53) > 0.72) col = mix(col, 0xF2E8DC, 0.35);
+        return col;
     }
 
     // ------------------------------------------------------------------ Icons (16x16 Kopfportrait)
@@ -677,6 +892,10 @@ public final class ModelTextures {
                 Pt p = new Pt();
                 p.tx = x;
                 p.ty = y;
+                p.ux = x;
+                p.uy = y;
+                p.gx = x;
+                p.gy = y;
                 p.fw = 6;
                 p.fh = 6;
                 p.face = Face.FRONT;
@@ -778,9 +997,9 @@ public final class ModelTextures {
     }
 
     /** Punktfeld: > 0 innerhalb eines Flecks. density = Anteil Zellen mit Fleck, radius in Pixeln. */
-    static double spotField(int x, int y, int seed, double density, double radius) {
+    static double spotField(double x, double y, int seed, double density, double radius) {
         int cell = 3;
-        int cx = Math.floorDiv(x, cell), cy = Math.floorDiv(y, cell);
+        int cx = (int) Math.floor(x / cell), cy = (int) Math.floor(y / cell);
         double best = -1;
         for (int oy = -1; oy <= 1; oy++) {
             for (int ox = -1; ox <= 1; ox++) {

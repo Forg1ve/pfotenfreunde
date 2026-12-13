@@ -19,20 +19,24 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Animiertes Hundemodell aus einem Blender-Export. Knochen: body (Hüfte) mit head, Vorderbeinen,
+ * Animiertes Hundemodell aus einem Blender-Export. Knochen: body (Hüfte) mit neck/head, Vorderbeinen,
  * collar und tail; Hinterbeine hängen direkt am Wurzelknochen. Bewegungen: Laufen, Kopf, Schwanzwedeln,
- * Sitzen (aus den Beinlängen berechnet), Schütteln und Welpen-Proportionen.
+ * Sitzen (aus den Beinlängen berechnet), Schnüffeln, Schütteln und Welpen-Proportionen. Neuere Modelle bringen
+ * je Rasse Korrekturwerte mit ({@link DogModelData.Tune}), damit dabei nichts durch Körper, Beine oder Boden ragt.
  */
 public final class DogModel extends EntityModel<DogEntity> {
 
     private static final float DEFAULT_TAIL = 0.55f * Mth.PI;
+    /** Nur für Galerie-Screenshots: "run" oder "sniff" erzwingt diese Bewegung, "" = normal. */
+    public static volatile String forcedPose = "";
 
     private final DogModelData data;
     private final ModelPart root;
     private final Map<String, ModelPart> parts = new HashMap<>();
     /** Knochenkette von der Wurzel bis zum Kopf (body, neck, head) – für das Item im Maul. */
     private final List<ModelPart> headChain = new java.util.ArrayList<>();
-    private final ModelPart body, head, collar, tail, tailTip, rightFront, leftFront, rightHind, leftHind;
+    private final ModelPart body, neck, head, collar, tail, tailTip, rightFront, leftFront, rightHind, leftHind, leftEar, rightEar;
+    private final DogModelData.Tune tune;
     private final float sitDrop, sitPitch, frontTilt, hindFold;
     /** Gleicht die Modellgröße an den Wolf an – die Rassengröße kommt danach wie bisher aus Breed.scale. */
     private final float sizeFactor;
@@ -45,7 +49,11 @@ public final class DogModel extends EntityModel<DogEntity> {
         this.root = build(data).bakeRoot();
         collect(data);
         body = parts.get("body");
+        neck = parts.get("neck");
         head = parts.get("head");
+        leftEar = parts.get("left_ear");
+        rightEar = parts.get("right_ear");
+        tune = data.tune();
         collar = parts.get("collar");
         tail = parts.get("tail");
         tailTip = parts.get("tail_tip");
@@ -162,6 +170,12 @@ public final class DogModel extends EntityModel<DogEntity> {
         if (leftHind != null) leftHind.yScale = 1f;
         boolean sitting = dog.isInSittingPose();
         boolean baby = dog.isBaby();
+        String forced = forcedPose;
+        if ("run".equals(forced) && !sitting) {
+            limbSwing = 0.75f;
+            amount = 1f;
+        }
+        float sniff = sitting ? 0f : sniffAmount(dog, amount, age, "sniff".equals(forced));
 
         // Laufen
         float swing = limbSwing * 0.6662f;
@@ -175,8 +189,29 @@ public final class DogModel extends EntityModel<DogEntity> {
 
         // Kopf: Blickrichtung, neugieriges Kopfschief-Legen
         if (head != null) {
-            head.xRot += headPitch * Mth.DEG_TO_RAD;
-            head.yRot += netHeadYaw * Mth.DEG_TO_RAD;
+            float pitch = headPitch * Mth.DEG_TO_RAD;
+            float yaw = netHeadYaw * Mth.DEG_TO_RAD * (1f - 0.6f * sniff);
+            if (tune != null) {
+                // nach unten nur so weit, wie Kinn und Ohren frei bleiben; der Hals beugt sich zur Hälfte mit
+                pitch = Math.min(pitch, sitting ? tune.headDownSit() : tune.headDown()) * (1f - sniff);
+                if (pitch > 0 && neck != null) {
+                    neck.xRot += pitch * 0.5f;
+                    head.xRot += pitch * 0.5f;
+                } else {
+                    head.xRot += pitch;
+                }
+                head.y -= tune.yawLift() * Math.abs(yaw);
+                if (leftEar != null) leftEar.zRot += tune.earSwing()[0] * Math.abs(yaw);
+                if (rightEar != null) rightEar.zRot += tune.earSwing()[1] * Math.abs(yaw);
+            } else {
+                head.xRot += pitch;
+            }
+            head.yRot += yaw;
+            if (sniff > 0 && neck != null) {
+                float[] s = tune != null ? tune.sniff() : new float[]{0.5f, 0.3f};
+                neck.xRot += s[0] * sniff;
+                head.xRot += s[1] * sniff + Mth.sin(age * 1.9f) * 0.05f * sniff;   // Nase zuckt
+            }
             head.zRot += dog.getHeadRollAngle(partialTick) + dog.getBodyRollAngle(partialTick, 0f);
             float s = baby ? 1.45f : 1f;
             head.xScale = head.yScale = head.zScale = s;
@@ -188,13 +223,31 @@ public final class DogModel extends EntityModel<DogEntity> {
             float lower = (dog.getTailAngle() - DEFAULT_TAIL) * 0.5f;
             tail.xRot += lower;
             float wag = dog.isAngry() ? 0 : Mth.cos(swing) * 1.4f * amount;
+            float wagAmp = dog.isAngry() ? 0 : 1.4f * amount;
             if (dog.isTame() && !dog.isAngry() && (dog.isInterested() || sitting || amount < 0.05f)) {
                 wag += Mth.sin(age * (dog.isInterested() ? 0.9f : 0.35f)) * (dog.isInterested() ? 0.45f : 0.18f);
+                wagAmp += dog.isInterested() ? 0.45f : 0.18f;
             }
             tail.yRot += wag;
+            // wedelnde Rute hebt sich (nach Ausschlag, nicht je Schwung – sonst wippt sie), statt durch die Keulen zu schlagen
+            if (tune != null) tail.xRot += tune.wagLift() * Math.min(1f, wagAmp / 0.45f);
         }
 
         if (sitting) sit();
+    }
+
+    /**
+     * Schnüffeln im Stehen: etwa alle 15 Sekunden senkt ein ruhig stehender Hund für 2,5 Sekunden die Nase zum
+     * Boden (sanft ein- und ausgeblendet, je Hund versetzt). 0 = gar nicht, 1 = Nase unten.
+     */
+    private float sniffAmount(DogEntity dog, float amount, float age, boolean forced) {
+        if (neck == null) return 0f;
+        if (forced) return 1f;
+        if (amount > 0.05f || dog.isAngry() || dog.isInterested() || !dog.onGround() || dog.isInWater() || dog.isVehicle()) return 0f;
+        float t = (age + dog.getId() * 53f) % 300f;
+        if (t >= 50f) return 0f;
+        float k = t < 10f ? t / 10f : t > 40f ? (50f - t) / 10f : 1f;
+        return k * k * (3f - 2f * k);
     }
 
     private void sit() {
@@ -202,18 +255,25 @@ public final class DogModel extends EntityModel<DogEntity> {
             body.y += sitDrop;
             body.xRot -= sitPitch;
         }
+        float[] lift = tune != null ? tune.sitLift() : new float[]{0f, 0f};
         for (ModelPart leg : new ModelPart[]{rightHind, leftHind}) {
             if (leg == null) continue;
-            leg.y += sitDrop;
+            leg.y += sitDrop - lift[1];
             leg.xRot = -1.45f;
             leg.z -= 1f;
             leg.yScale = hindFold;
         }
         for (ModelPart leg : new ModelPart[]{rightFront, leftFront}) {
-            if (leg != null) leg.xRot = sitPitch - frontTilt;
+            if (leg == null) continue;
+            leg.xRot = sitPitch - frontTilt;
+            leg.y -= lift[0];
         }
         if (head != null) head.xRot += sitPitch * 0.85f;
-        if (tail != null) tail.xRot += sitPitch * 0.4f - 0.25f;
+        if (tune != null && neck != null && head != null) {
+            neck.xRot += tune.sitNeck();
+            head.xRot -= tune.sitNeck();
+        }
+        if (tail != null) tail.xRot += tune != null ? tune.sitTail() : sitPitch * 0.4f - 0.25f;
     }
 
     // ------------------------------------------------------------------ Zeichnen

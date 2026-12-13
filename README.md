@@ -17,10 +17,18 @@ das Folgen bzw. das Schleichen-Rechtsklick-Menü ab, Pfotenfreunde-Hunde sind da
 
 **Bauen:** JDK 17, `./gradlew build` → `build/libs/`.
 
-**Modelle:** gebaut in Blender mit `tools/blender/dog_shapes.py` (Archetypen + Werte je Rasse, `build_all()`, `export_all()`
-schreibt `assets/pfotenfreunde/dogmodels/<rasse>.json`). Texturen dazu malt `./gradlew genModelTextures`
-(`textures/entity/dogmodel/`). Prüfen: `./gradlew runGallery` (Testserver auf Port 25566) speichert Screenshots
-aller Rassen in `run/screenshots/`; `./gradlew runSelfTest` spielt Menü, Folgen, Füttern, Ball, Reiten, Schwimmen
-und Tierheim automatisch durch (`run/selftest.log`, mit `-Pcompat` zusammen mit den Mods aus `compat-mods/`).
+**Modelle:** gebaut in Blender mit `tools/blender/dog_shapes.py` (Archetypen + Werte je Rasse: Schnauzenform,
+Ohren, Rute, Sprunggelenk, Vorbrust/Halskrause). Exportieren im Hintergrund:
+
+    blender -b --factory-startup --python tools/blender/dog_shapes.py -- export
+
+schreibt `assets/pfotenfreunde/dogmodels/<rasse>.json`. Dabei rechnet `tools/blender/dog_rig.py` die Spiel-Animationen
+(Sitzen, Rennen, Wedeln, Kopf drehen/senken, Schnüffeln) nach und trägt je Rasse Korrekturwerte gegen Clipping ins
+`rig` ein; `python tools/blender/pose_check.py [Ordner]` zeigt die verbleibenden Durchdringungen je Rasse und Pose.
+Texturen (2 Texel je Modellpixel, Fellrichtung, Unterwolle, Abzeichen, Augen mit Glanzlicht, Nasenspiegel, Pfoten)
+malt `./gradlew genModelTextures` (`textures/entity/dogmodel/`). Prüfen: `./gradlew runGallery` (Testserver auf
+Port 25566) speichert Screenshots aller Rassen (Seite, vorn, Rennen, Schnüffeln, Sitzen) in `run/screenshots/`;
+`./gradlew runSelfTest` spielt Menü, Folgen, Füttern, Ball, Reiten, Schwimmen und Tierheim automatisch durch
+(`run/selftest.log`, mit `-Pcompat` zusammen mit den Mods aus `compat-mods/`).
 
 Die Paper-Version liegt auf dem Branch `main`.

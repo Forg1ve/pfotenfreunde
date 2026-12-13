@@ -71,7 +71,7 @@
      "kind": "BODY",
      "origin": [
       -4.0,
-      -7.0,
+      -6.5,
       -10.5
      ],
      "size": [
@@ -89,6 +89,30 @@
      "uv": [
       0,
       32
+     ]
+    },
+    {
+     "kind": "BRISKET",
+     "origin": [
+      -2.5,
+      -6.0,
+      -10.0
+     ],
+     "size": [
+      5,
+      4,
+      2
+     ],
+     "inflate": 0.4,
+     "len": [
+      0.0,
+      1.0
+     ],
+     "frontLeg": false,
+     "mane": true,
+     "uv": [
+      14,
+      48
      ]
     }
    ]
@@ -151,7 +175,7 @@
      "frontLeg": true,
      "mane": false,
      "uv": [
-      12,
+      38,
       48
      ]
     },
@@ -246,6 +270,30 @@
     {
      "kind": "NECK",
      "origin": [
+      -2.0,
+      -2.0,
+      2.0
+     ],
+     "size": [
+      4,
+      3,
+      1
+     ],
+     "inflate": 0.12,
+     "len": [
+      0.0,
+      1.0
+     ],
+     "frontLeg": false,
+     "mane": false,
+     "uv": [
+      48,
+      48
+     ]
+    },
+    {
+     "kind": "NECK",
+     "origin": [
       -3.5,
       -3.5,
       -2.5
@@ -265,6 +313,30 @@
      "uv": [
       0,
       23
+     ]
+    },
+    {
+     "kind": "THROAT",
+     "origin": [
+      -2.0,
+      -3.0,
+      -3.0
+     ],
+     "size": [
+      4,
+      4,
+      1
+     ],
+     "inflate": 0.12,
+     "len": [
+      0.0,
+      1.0
+     ],
+     "frontLeg": false,
+     "mane": false,
+     "uv": [
+      28,
+      48
      ]
     }
    ]
@@ -324,6 +396,54 @@
    ],
    "cubes": [
     {
+     "kind": "BROW",
+     "origin": [
+      -3.0,
+      -4.0,
+      -4.5
+     ],
+     "size": [
+      2,
+      1,
+      1
+     ],
+     "inflate": 0.0,
+     "len": [
+      0.0,
+      1.0
+     ],
+     "frontLeg": false,
+     "mane": false,
+     "uv": [
+      8,
+      59
+     ]
+    },
+    {
+     "kind": "BROW",
+     "origin": [
+      1.0,
+      -4.0,
+      -4.5
+     ],
+     "size": [
+      2,
+      1,
+      1
+     ],
+     "inflate": 0.0,
+     "len": [
+      0.0,
+      1.0
+     ],
+     "frontLeg": false,
+     "mane": false,
+     "uv": [
+      14,
+      59
+     ]
+    },
+    {
      "kind": "HEAD",
      "origin": [
       -3.0,
@@ -367,8 +487,32 @@
      "frontLeg": false,
      "mane": false,
      "uv": [
-      52,
-      48
+      40,
+      55
+     ]
+    },
+    {
+     "kind": "NOSE",
+     "origin": [
+      -1.0,
+      -2.15,
+      -7.3
+     ],
+     "size": [
+      2,
+      1,
+      1
+     ],
+     "inflate": 0.0,
+     "len": [
+      0.0,
+      1.0
+     ],
+     "frontLeg": false,
+     "mane": false,
+     "uv": [
+      20,
+      59
      ]
     },
     {
@@ -376,12 +520,12 @@
      "origin": [
       -1.5,
       -2.0,
-      -7.0
+      -6.0
      ],
      "size": [
       3,
       2,
-      3
+      2
      ],
      "inflate": 0.0,
      "len": [
@@ -392,7 +536,31 @@
      "mane": false,
      "uv": [
       0,
-      48
+      55
+     ]
+    },
+    {
+     "kind": "SNOUT",
+     "origin": [
+      -1.0,
+      -2.0,
+      -7.0
+     ],
+     "size": [
+      2,
+      2,
+      1
+     ],
+     "inflate": -0.15,
+     "len": [
+      0.0,
+      1.0
+     ],
+     "frontLeg": false,
+     "mane": false,
+     "uv": [
+      48,
+      55
      ]
     }
    ]
@@ -430,9 +598,10 @@
      ],
      "frontLeg": false,
      "mane": false,
+     "inner": true,
      "uv": [
-      0,
-      53
+      54,
+      55
      ]
     },
     {
@@ -454,9 +623,10 @@
      ],
      "frontLeg": false,
      "mane": false,
+     "inner": true,
      "uv": [
-      16,
-      53
+      26,
+      59
      ]
     },
     {
@@ -479,8 +649,8 @@
      "frontLeg": false,
      "mane": false,
      "uv": [
-      22,
-      53
+      32,
+      59
      ]
     }
    ]
@@ -518,9 +688,10 @@
      ],
      "frontLeg": false,
      "mane": false,
+     "inner": true,
      "uv": [
-      8,
-      53
+      0,
+      59
      ]
     },
     {
@@ -542,9 +713,10 @@
      ],
      "frontLeg": false,
      "mane": false,
+     "inner": true,
      "uv": [
-      26,
-      53
+      36,
+      59
      ]
     },
     {
@@ -567,8 +739,8 @@
      "frontLeg": false,
      "mane": false,
      "uv": [
-      32,
-      53
+      42,
+      59
      ]
     }
    ]
@@ -631,8 +803,8 @@
      "frontLeg": true,
      "mane": false,
      "uv": [
-      22,
-      48
+      10,
+      55
      ]
     },
     {
@@ -670,7 +842,7 @@
     1.5
    ],
    "rotation": [
-    1.22173,
+    0.34907,
     -0.0,
     0.0
    ],
@@ -678,16 +850,16 @@
     {
      "kind": "TAIL",
      "origin": [
-      -1.0,
-      -1.0,
+      -1.5,
+      -1.5,
       0.0
      ],
      "size": [
-      2,
-      2,
+      3,
+      3,
       4
      ],
-     "inflate": 0.2,
+     "inflate": 0.26,
      "len": [
       0.0,
       1.0
@@ -710,7 +882,7 @@
     3.5
    ],
    "rotation": [
-    1.8326,
+    0.95993,
     -0.0,
     0.0
    ],
@@ -718,13 +890,13 @@
     {
      "kind": "TAIL",
      "origin": [
-      -1.0,
-      -1.0,
+      -1.5,
+      -1.5,
       0.0
      ],
      "size": [
-      2,
-      2,
+      3,
+      3,
       4
      ],
      "inflate": 0.28,
@@ -735,8 +907,8 @@
      "frontLeg": false,
      "mane": false,
      "uv": [
-      50,
-      40
+      0,
+      48
      ]
     }
    ]
@@ -799,8 +971,8 @@
      "frontLeg": false,
      "mane": false,
      "uv": [
-      32,
-      48
+      20,
+      55
      ]
     },
     {
@@ -887,8 +1059,8 @@
      "frontLeg": false,
      "mane": false,
      "uv": [
-      42,
-      48
+      30,
+      55
      ]
     },
     {
@@ -924,9 +1096,27 @@
   "mouth": [
    0.0,
    -0.5,
-   -6.0
+   -5.0
   ],
   "height": 20.152,
-  "length": 17.407
+  "length": 17.407,
+  "sniff": [
+   0.95,
+   0.427
+  ],
+  "headDown": 0.7,
+  "headDownSit": 0.14,
+  "sitTail": 0.108,
+  "sitLift": [
+   0.47,
+   0.25
+  ],
+  "wagLift": 0.0,
+  "yawLift": 0.0,
+  "sitNeck": 0.15,
+  "earSwing": [
+   0.0,
+   0.0
+  ]
  }
 }

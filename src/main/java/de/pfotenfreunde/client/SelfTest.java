@@ -368,6 +368,13 @@ public final class SelfTest {
             shot("gallery_" + tag + "_side");
             arrange(135, 25);
             shot("gallery_" + tag + "_front");
+            step("Rennen " + tag, 5, () -> DogModel.forcedPose = "run");
+            arrange(90, 25);
+            shot("gallery_" + tag + "_run");
+            step("Schnüffeln " + tag, 5, () -> DogModel.forcedPose = "sniff");
+            shot("gallery_" + tag + "_sniff");
+            step("Normal " + tag, 5, () -> DogModel.forcedPose = "");
+            arrange(135, 25);
             step("Sitzen " + tag, 25, () -> {
                 for (DogEntity d : SHOWN)
                     Minecraft.getInstance().player.connection.sendCommand("data merge entity " + d.getStringUUID() + " {Sitting:1b}");
